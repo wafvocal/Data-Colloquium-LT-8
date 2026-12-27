@@ -1,0 +1,184 @@
+"""Assemble the team feature table and the modelling sample."""
+
+import pandas as pd
+
+from vgcwin import features
+from vgcwin.config import (
+    MIN_GAMES,
+    TOP_ABILITIES,
+    TOP_MOVES,
+    WIN_THRESHOLD,
+)
+from vgcwin.stats import StatLookup
+from vgcwin.teams import team_values
+from vgcwin.typechart import defensive_scores, effectiveness_matrix
+
+ID_COLS = [
+    "tournament",
+    "Place",
+    "Name",
+    "Points",
+    "Record",
+    "Win Rate",
+    "wins",
+    "losses",
+    "ties",
+    "games",
+    "dropped",
+    "win_rate_exact",
+]
+FEATURE_PREFIXES = (
+    "team_avg_",
+    "move_",
+    "ability_",
+    "archetype_",
+)
+FEATURE_SUFFIX = "_type_matchup_score"
+
+
+def stat_features(teams, lookup):
+    """Average base stats of each team.
+
+    Parameters
+    ----------
+    teams : pandas.DataFrame
+        Clean teams.
+    lookup : vgcwin.stats.StatLookup
+        Base stat lookup.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The ``team_avg_<stat>`` columns.
+    """
+    names = teams.apply(lambda row: team_values(row, 0), axis=1)
+    return pd.DataFrame(
+        names.map(lookup.team_average).tolist(), index=teams.index
+    )
+
+
+def matchup_features(teams, lookup):
+    """Defensive matchup score of each team against each type.
+
+    Parameters
+    ----------
+    teams : pandas.DataFrame
+        Clean teams.
+    lookup : vgcwin.stats.StatLookup
+        Supplies each member's types.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The 18 ``<type>_type_matchup_score`` columns.
+    """
+    matrix = effectiveness_matrix()
+    rows = []
+    for _, row in teams.iterrows():
+        types = [
+            lookup.types(name) if name is not None else ("Unknown", None)
+            for name in team_values(row, 0)
+        ]
+        rows.append(defensive_scores(types, matrix))
+    return pd.DataFrame(rows, index=teams.index)
+
+
+def build_features(teams, stats):
+    """Build the full feature table from clean teams.
+
+    Parameters
+    ----------
+    teams : pandas.DataFrame
+        Output of :func:`vgcwin.clean.clean_teams`.
+    stats : pandas.DataFrame
+        Output of :func:`vgcwin.stats.load_stats`.
+
+    Returns
+    -------
+    pandas.DataFrame
+        The identifier columns in ``ID_COLS`` followed by 7 stat
+        averages, 40 move flags, 15 ability flags, 7 archetype flags
+        and 18 matchup scores.
+    """
+    lookup = StatLookup(stats)
+    moves = features.top_moves(teams, TOP_MOVES)
+    abilities = features.top_abilities(teams, TOP_ABILITIES)
+    return pd.concat(
+        [
+            teams[ID_COLS],
+            stat_features(teams, lookup),
+            features.move_features(teams, moves),
+            features.ability_features(teams, abilities),
+            features.archetype_features(teams),
+            matchup_features(teams, lookup),
+        ],
+        axis=1,
+    )
+
+
+def feature_columns(table, drop_total=True):
+    """List the model input columns of a feature table.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Output of :func:`build_features`.
+    drop_total : bool, optional
+        Leave out ``team_avg_base_stat_total``, which is the sum of the
+        six stat averages and so adds no information, as the v0 final
+        model did.
+
+    Returns
+    -------
+    list of str
+        Feature column names in table order.
+    """
+    cols = [
+        c
+        for c in table.columns
+        if c.startswith(FEATURE_PREFIXES) or c.endswith(FEATURE_SUFFIX)
+    ]
+    if drop_total:
+        cols.remove("team_avg_base_stat_total")
+    return cols
+
+
+def modelling_sample(table, min_games=MIN_GAMES):
+    """Keep entries that finished the event with enough games.
+
+    Each entry is judged on its own record. The v0 baseline joined
+    records back on player name, which matched players who share a
+    name across events to the wrong record.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Output of :func:`build_features`.
+    min_games : int, optional
+        Fewest games an entry must have played.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Entries that did not drop and played at least ``min_games``.
+    """
+    keep = ~table["dropped"] & (table["games"] >= min_games)
+    return table.loc[keep].reset_index(drop=True)
+
+
+def target(table, threshold=WIN_THRESHOLD):
+    """Binary target: whether a team's win rate reaches the threshold.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Feature table or modelling sample.
+    threshold : float, optional
+        Win rate at or above which a team counts as winning.
+
+    Returns
+    -------
+    pandas.Series of int
+        1 for winning teams, 0 otherwise.
+    """
+    return (table["win_rate_exact"] >= threshold).astype(int)
