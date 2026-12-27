@@ -1,0 +1,37 @@
+# Tournament standings scraped from the Limitless platform
+# (play.limitlesstcg.com). All six events use the Pokemon Champions
+# Regulation Set M-A format. Dates are as shown on each standings
+# page, and the list keeps the order in which the v0 baseline
+# concatenated the files. The Grand Champions Festival has no
+# scraper notebook in the v0 baseline, so its URL is unknown.
+base_url: https://play.limitlesstcg.com
+tournaments:
+  - slug: champions-collective-4
+    name: "Champions Collective #4"
+    id: 69e3bebe48d465883f717271
+    date: 2026-04-30
+  - slug: heroictitan-vgc-battle-arena
+    name: HeroicTitan's VGC Battle Arena
+    id: 69dfc5ca78b359b789d62c56
+    date: 2026-04-29
+  - slug: sitrus-series-56
+    name: "*Sitrus-Series* Champions 56"
+    id: 69ebc40b51f4cfe50104e90e
+    date: 2026-04-29
+  - slug: talons-fight-club-82
+    name: "Talon's FIGHT CLUB #82 POKEMON CHAMPIONS"
+    id: 69c84b7236f5b5c303dc0601
+    date: 2026-04-30
+  - slug: tenki-cart-champions-ma
+    name: Tenki's Cart - Champions M-A
+    id: 69ef144c8c6a7308858689f3
+    date: 2026-04-29
+  - slug: grand-champions-festival
+    name: The Grand Champions Festival
+    id: null
+    date: null
+pokemon_stats:
+  file: pokemon_stat_data.csv
+  note: >-
+    Base stats and types for 1,350 Pokemon forms, from the v0
+    baseline's Raw Data folder (original source not recorded).

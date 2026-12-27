@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vgcwin"
+version = "0.2.0"
+description = """\
+Team composition and win rate in Pokemon Champions VGC tournaments, \
+Regulation Set M-A, April 2026"""
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.5",
+    "xgboost>=2.0",
+    "matplotlib>=3.9",
+    "rapidfuzz>=3.9",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "html5lib>=1.1",
+    "pyyaml>=6",
+    "nbformat>=5.10",
+    "nbconvert>=7.16",
+    "ipykernel>=6.29",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.17",
+    "nbstripout>=0.7",
+    "pre-commit>=4",
+]
+
+[project.urls]
+Repository = "https://github.com/wafvocal/Data-Colloquium-LT-8"
+Baseline = """\
+https://github.com/wafvocal/Data-Colloquium-LT-8/tree/v0-baseline"""
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py311"
+extend-exclude = ["archive"]
+
+[tool.ruff.lint]
+# PEP 8 (79 characters), PEP 257 docstrings in numpy style, import
+# order, modern syntax, likely bugs, pathlib and NumPy best practice.
+select = [
+    "E", "W", "F", "I", "N", "D", "UP", "B", "SIM", "C4",
+    "PTH", "NPY", "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# The report generator holds Markdown: table rows cannot wrap.
+"scripts/build_report.py" = ["E501", "W505"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.pycodestyle]
+# PEP 8: comments and docstrings wrap at 72 characters.
+max-doc-length = 72
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
