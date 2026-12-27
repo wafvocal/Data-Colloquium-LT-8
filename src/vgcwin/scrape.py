@@ -145,11 +145,10 @@ def scrape_tournament(tournament_id, pause=1.0):
     standings = parse_standings(fetch(url, session, pause))
     slots = []
     for link in standings["teamlist"]:
-        team = (
-            parse_teamlist(fetch(BASE_URL + link, session, pause))
-            if link
-            else []
-        )
+        # A missing link is None or NaN, by pandas version.
+        has_list = isinstance(link, str)
+        html = fetch(BASE_URL + link, session, pause) if has_list else ""
+        team = parse_teamlist(html) if has_list else []
         team = [str(member) for member in team] + [None] * (6 - len(team))
         slots.append(team[:6])
     slot_frame = pd.DataFrame(

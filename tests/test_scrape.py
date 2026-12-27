@@ -1,6 +1,8 @@
 """Tests for the standings and team-list parsers on saved HTML."""
 
-from vgcwin.scrape import parse_standings, parse_teamlist
+import pandas as pd
+
+from vgcwin.scrape import parse_standings, parse_teamlist, scrape_tournament
 
 STANDINGS = """
 <table><tbody>
@@ -29,7 +31,7 @@ def test_parse_standings():
     assert list(table["Name"]) == ["Ash", "Misty"]
     assert list(table["Win Rate"]) == ["90%", "50%"]
     assert table.loc[0, "teamlist"].endswith("/teamlist")
-    assert table.loc[1, "teamlist"] is None
+    assert pd.isna(table.loc[1, "teamlist"])
 
 
 def test_parse_teamlist():
@@ -42,3 +44,18 @@ def test_parse_teamlist():
         ["Weather Ball", "Protect"],
     ]
     assert team[1] == ["Ditto", "Choice Scarf", "", []]
+
+
+def test_scrape_tournament_without_network(monkeypatch):
+    """Players without a team list get six empty slots."""
+    pages = {"standings": STANDINGS, "teamlist": TEAMLIST}
+
+    def fake_fetch(url, session=None, pause=1.0):
+        return pages["standings" if url.endswith("standings") else "teamlist"]
+
+    monkeypatch.setattr("vgcwin.scrape.fetch", fake_fetch)
+    table = scrape_tournament("x")
+    assert list(table.columns[-6:]) == [f"Pokemon {i}" for i in range(1, 7)]
+    assert table.loc[0, "Pokemon 1"].startswith("['Pelipper'")
+    assert table.loc[1, ["Pokemon 1", "Pokemon 6"]].isna().all()
+    assert "teamlist" not in table.columns
