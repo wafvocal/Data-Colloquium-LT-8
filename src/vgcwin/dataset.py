@@ -186,3 +186,34 @@ def target(table, threshold=WIN_THRESHOLD):
         1 for winning teams, 0 otherwise.
     """
     return (table["win_rate_exact"] >= threshold).astype(int)
+
+
+def feature_label(column):
+    """Readable label of a feature column for tables and figures.
+
+    Parameters
+    ----------
+    column : str
+        Feature column name, such as ``move_aqua_jet``.
+
+    Returns
+    -------
+    str
+        For example ``Aqua Jet (move)``, ``Psychic matchup score`` or
+        ``Mean attack``.
+    """
+    words = {"sp": "Sp.", "o": "O", "hp": "HP"}
+    if column.endswith(FEATURE_SUFFIX):
+        return f"{column.removesuffix(FEATURE_SUFFIX).title()} matchup score"
+    if column.startswith("team_avg_"):
+        stat = column.removeprefix("team_avg_").replace("_", " ")
+        stat = " ".join(words.get(w, w) for w in stat.split())
+        return f"Mean {stat}"
+    for prefix in ("move_", "ability_", "archetype_"):
+        if column.startswith(prefix):
+            stem = column.removeprefix(prefix).split("_")
+            name = " ".join(words.get(w, w.title()) for w in stem)
+            if prefix == "move_" and name == "Will O Wisp":
+                name = "Will-O-Wisp"
+            return f"{name} ({prefix.rstrip('_')})"
+    return column

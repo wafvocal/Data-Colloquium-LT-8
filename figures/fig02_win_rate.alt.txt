@@ -1,0 +1,1 @@
+Histogram of team win rates with a dashed line at 0.57; 638 of 1302 teams lie at or above it.

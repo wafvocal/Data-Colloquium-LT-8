@@ -56,7 +56,7 @@ def test_confusion_and_importance(data):
     )
     matrix = models.pooled_confusion(predictions, "svm_l2")
     assert matrix.to_numpy().sum() == 48
-    table = models.importance(x, y, spec, 1, n_splits=2)
+    table = models.importance(x, y, spec, 1, n_splits=2, n_jobs=1)
     assert table.iloc[-1]["feature"] == "noise"
 
 

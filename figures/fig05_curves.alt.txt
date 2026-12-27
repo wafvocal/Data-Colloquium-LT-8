@@ -1,0 +1,1 @@
+Six panels of training and validation accuracy against each model's hyperparameter; validation accuracy stays between about 0.55 and 0.62.

@@ -358,7 +358,7 @@ def pooled_confusion(predictions, model):
     )
 
 
-def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED):
+def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED, n_jobs=-1):
     """Permutation importance of each feature on held-out rows.
 
     The model is refit with a fixed hyperparameter on each split, and
@@ -379,6 +379,8 @@ def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED):
         Number of random splits.
     seed : int, optional
         Seed of the first split.
+    n_jobs : int, optional
+        Parallel jobs for the shuffles.
 
     Returns
     -------
@@ -401,7 +403,7 @@ def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED):
             scoring="accuracy",
             n_repeats=10,
             random_state=seed + i,
-            n_jobs=-1,
+            n_jobs=n_jobs,
         )
         drops.append(result.importances_mean)
     drops = np.vstack(drops)

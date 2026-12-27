@@ -1,0 +1,1 @@
+Dot and interval plot of the eight flags with the largest positive and the six with the largest negative difference in winning share.

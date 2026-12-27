@@ -1,0 +1,1 @@
+Two panels for the fifteen most used Pokemon: bars of the share of teams using each, and dots of the winning share of those teams against the overall share.

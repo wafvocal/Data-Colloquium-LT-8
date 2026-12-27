@@ -1,0 +1,1 @@
+Two by two confusion matrix with counts and row shares for the Linear SVM (L2).
