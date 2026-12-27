@@ -9,7 +9,7 @@ fuzzy WRatio match of at least 85.
 """
 
 import re
-from functools import lru_cache
+from functools import cache
 
 import pandas as pd
 from rapidfuzz import fuzz, process
@@ -97,8 +97,8 @@ class StatLookup:
         self._keys = table["key"].tolist()
         self._key_set = set(self._keys)
         self.min_score = min_score
-        self.types = lru_cache(maxsize=None)(self._find_types)
-        self.match = lru_cache(maxsize=None)(self._match)
+        self.types = cache(self._find_types)
+        self.match = cache(self._match)
 
     def _find_types(self, name):
         cleaned = base_species(name)
@@ -125,7 +125,7 @@ class StatLookup:
         return best[0], best[1], "fuzzy"
 
     def stat_row(self, name):
-        """Base stats of the table entry matched to ``name``.
+        """Return the base stats of the entry matched to ``name``.
 
         Parameters
         ----------

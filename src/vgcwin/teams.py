@@ -10,7 +10,7 @@ event before it ended.
 import ast
 import re
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 
 import pandas as pd
 
@@ -20,7 +20,7 @@ from vgcwin.config import SLOT_COLS
 _BAD_NAME = re.compile(r"[^a-zA-Z\-\s]")
 
 
-@lru_cache(maxsize=None)
+@cache
 def _literal(text):
     """Parse and cache the text of one cell; ``None`` if malformed."""
     try:

@@ -1,4 +1,4 @@
-"""Paths, column names and analysis constants used across the package."""
+"""Paths, column names and analysis constants for the package."""
 
 from pathlib import Path
 

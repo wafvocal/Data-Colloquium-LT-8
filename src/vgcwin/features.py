@@ -126,7 +126,10 @@ def move_features(teams, moves):
     """
     sets = teams.apply(lambda row: set(team_moves(row)), axis=1)
     return pd.DataFrame(
-        {f"move_{feature_name(m)}": sets.map(lambda s, m=m: int(m in s)) for m in moves},
+        {
+            f"move_{feature_name(m)}": sets.map(lambda s, m=m: int(m in s))
+            for m in moves
+        },
         index=teams.index,
     )
 
