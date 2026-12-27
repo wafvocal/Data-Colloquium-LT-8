@@ -42,7 +42,8 @@ def v0_name(column, new_columns):
 @pytest.fixture(scope="module")
 def rebuilt():
     """Feature table rebuilt from data/raw."""
-    return build_features(clean_teams(load_tournaments()), load_stats())
+    teams = clean_teams(load_tournaments())
+    return build_features(teams, load_stats(), v0=True)
 
 
 @pytest.mark.skipif(not ARCHIVE.exists(), reason="v0 archive not present")

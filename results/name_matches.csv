@@ -6,8 +6,8 @@ Aerodactyl,Aerodactyl,100.0,exact,Rock,Flying
 Aggron,Aggron,100.0,exact,Steel,Rock
 Alakazam,Alakazam,100.0,exact,Psychic,
 Alcremie,Alcremie,100.0,exact,Fairy,
-Alolan Ninetales,Ninetales-Alola,91.93548387096774,fuzzy,Fire,
-Alolan Raichu,Raichu-Alola,91.19999999999999,fuzzy,Electric,
+Alolan Ninetales,Ninetales-Alola,100.0,exact,Ice,Fairy
+Alolan Raichu,Raichu-Alola,100.0,exact,Electric,Psychic
 Altaria,Altaria,100.0,exact,Dragon,Flying
 Ampharos,Ampharos,100.0,exact,Electric,
 Appletun,Appletun,100.0,exact,Grass,Dragon
@@ -53,9 +53,9 @@ Emolga,Emolga,100.0,exact,Electric,Flying
 Empoleon,Empoleon,100.0,exact,Water,Steel
 Espathra,Espathra,100.0,exact,Psychic,
 Espeon,Espeon,100.0,exact,Psychic,
-Eternal Flower Floette,Floette-Eternal,95.0,fuzzy,Fairy,
+Eternal Flower Floette,Floette-Eternal,100.0,exact,Fairy,
 Excadrill,Excadrill,100.0,exact,Ground,Steel
-Fan Rotom,Rotom-Fan,95.0,fuzzy,Electric,Ghost
+Fan Rotom,Rotom-Fan,100.0,exact,Electric,Flying
 Farigiraf,Farigiraf,100.0,exact,Normal,Psychic
 Feraligatr,Feraligatr,100.0,exact,Water,
 Flapple,Flapple,100.0,exact,Grass,Dragon
@@ -63,11 +63,11 @@ Flareon,Flareon,100.0,exact,Fire,
 Floette,Floette,100.0,exact,Fairy,
 Florges,Florges,100.0,exact,Fairy,
 Froslass,Froslass,100.0,exact,Ice,Ghost
-Frost Rotom,Rotom-Frost,95.0,fuzzy,Electric,Ghost
+Frost Rotom,Rotom-Frost,100.0,exact,Electric,Ice
 Furfrou,Furfrou,100.0,exact,Normal,
-Galarian Slowbro,Slowbro,90.0,fuzzy,Water,Psychic
-Galarian Slowking,Slowking,90.0,fuzzy,Water,Psychic
-Galarian Stunfisk,Stunfisk,90.0,fuzzy,Ground,Electric
+Galarian Slowbro,Slowbro-Galar,100.0,exact,Poison,Psychic
+Galarian Slowking,Slowking-Galar,100.0,exact,Poison,Psychic
+Galarian Stunfisk,Stunfisk-Galar,100.0,exact,Ground,Steel
 Gallade,Gallade,100.0,exact,Psychic,Fighting
 Garchomp,Garchomp,100.0,exact,Dragon,Ground
 Gardevoir,Gardevoir,100.0,exact,Psychic,Fairy
@@ -84,18 +84,18 @@ Greninja,Greninja,100.0,exact,Water,Dark
 Gyarados,Gyarados,100.0,exact,Water,Flying
 Hatterene,Hatterene,100.0,exact,Psychic,Fairy
 Hawlucha,Hawlucha,100.0,exact,Fighting,Flying
-Heat Rotom,Rotom-Heat,95.0,fuzzy,Electric,Ghost
+Heat Rotom,Rotom-Heat,100.0,exact,Electric,Fire
 Heliolisk,Heliolisk,100.0,exact,Electric,Normal
 Heracross,Heracross,100.0,exact,Bug,Fighting
 Hippowdon,Hippowdon,100.0,exact,Ground,
-Hisuian Arcanine,Arcanine,90.0,fuzzy,Fire,
-Hisuian Avalugg,Avalugg,90.0,fuzzy,Ice,
-Hisuian Decidueye,Decidueye,90.0,fuzzy,Grass,Ghost
-Hisuian Goodra,Goodra,90.0,fuzzy,Dragon,
-Hisuian Samurott,Samurott,90.0,fuzzy,Water,
-Hisuian Sneasel,Sneasel,90.0,fuzzy,Dark,Ice
-Hisuian Typhlosion,Typhlosion,90.0,fuzzy,Fire,
-Hisuian Zoroark,Zoroark,90.0,fuzzy,Dark,
+Hisuian Arcanine,Arcanine-Hisui,100.0,exact,Fire,Rock
+Hisuian Avalugg,Avalugg-Hisui,100.0,exact,Ice,Rock
+Hisuian Decidueye,Decidueye-Hisui,100.0,exact,Grass,Fighting
+Hisuian Goodra,Goodra-Hisui,100.0,exact,Steel,Dragon
+Hisuian Samurott,Samurott-Hisui,100.0,exact,Water,Dark
+Hisuian Sneasel,Sneasel-Hisui,100.0,exact,Fighting,Poison
+Hisuian Typhlosion,Typhlosion-Hisui,100.0,exact,Fire,Ghost
+Hisuian Zoroark,Zoroark-Hisui,100.0,exact,Normal,Ghost
 Houndoom,Houndoom,100.0,exact,Dark,Fire
 Hydrapple,Hydrapple,100.0,exact,Grass,Dragon
 Hydreigon,Hydreigon,100.0,exact,Dark,Dragon
@@ -114,57 +114,57 @@ Lopunny,Lopunny,100.0,exact,Normal,
 Lucario,Lucario,100.0,exact,Fighting,Steel
 Luxray,Luxray,100.0,exact,Electric,
 Lycanroc,Lycanroc-Midday,90.0,fuzzy,Rock,
-Lycanroc Dusk,Lycanroc-Dusk,100.0,exact,Unknown,None
+Lycanroc Dusk,Lycanroc-Dusk,100.0,exact,Rock,
 Machamp,Machamp,100.0,exact,Fighting,
 Mamoswine,Mamoswine,100.0,exact,Ice,Ground
 Manectric,Manectric,100.0,exact,Electric,
 Maushold,Maushold-Family-Of-Four,90.0,fuzzy,Normal,
 Medicham,Medicham,100.0,exact,Fighting,Psychic
-Mega Aerodactyl,Aerodactyl-Mega,95.0,fuzzy,Rock,Flying
-Mega Aggron,Aggron-Mega,95.0,fuzzy,Steel,Rock
-Mega Blastoise,Blastoise-Mega,95.0,fuzzy,Water,
-Mega Charizard X,Charizard-Mega-X,95.0,fuzzy,Fire,Flying
-Mega Charizard Y,Charizard-Mega-Y,95.0,fuzzy,Fire,Flying
-Mega Delphox,Delphox-Mega,95.0,fuzzy,Fire,Psychic
-Mega Dragonite,Dragonite-Mega,95.0,fuzzy,Dragon,Flying
-Mega Drampa,Drampa-Mega,95.0,fuzzy,Normal,Dragon
-Mega Floette,Floette-Mega,95.0,fuzzy,Fairy,
-Mega Froslass,Froslass-Mega,95.0,fuzzy,Ice,Ghost
-Mega Garchomp,Garchomp-Mega,95.0,fuzzy,Dragon,Ground
-Mega Gardevoir,Gardevoir-Mega,95.0,fuzzy,Psychic,Fairy
-Mega Gengar,Gengar-Mega,95.0,fuzzy,Ghost,Poison
-Mega Glimmora,Glimmora-Mega,95.0,fuzzy,Rock,Poison
-Mega Golurk,Golurk-Mega,95.0,fuzzy,Ground,Ghost
-Mega Greninja,Greninja-Mega,95.0,fuzzy,Water,Dark
-Mega Gyarados,Gyarados-Mega,95.0,fuzzy,Water,Flying
-Mega Kangaskhan,Kangaskhan-Mega,95.0,fuzzy,Normal,
-Mega Lopunny,Lopunny-Mega,95.0,fuzzy,Normal,
-Mega Lucario,Lucario-Mega,95.0,fuzzy,Fighting,Steel
-Mega Manectric,Manectric-Mega,95.0,fuzzy,Electric,
-Mega Meganium,Meganium-Mega,95.0,fuzzy,Grass,
-Mega Scizor,Scizor-Mega,95.0,fuzzy,Bug,Steel
-Mega Scovillain,Scovillain-Mega,95.0,fuzzy,Grass,Fire
-Mega Sharpedo,Sharpedo-Mega,95.0,fuzzy,Water,Dark
-Mega Skarmory,Skarmory-Mega,95.0,fuzzy,Steel,Flying
-Mega Starmie,Starmie-Mega,95.0,fuzzy,Water,Psychic
-Mega Tyranitar,Tyranitar-Mega,95.0,fuzzy,Rock,Dark
-Mega Venusaur,Venusaur-Mega,95.0,fuzzy,Grass,Poison
+Mega Aerodactyl,Aerodactyl-Mega,100.0,exact,Rock,Flying
+Mega Aggron,Aggron-Mega,100.0,exact,Steel,
+Mega Blastoise,Blastoise-Mega,100.0,exact,Water,
+Mega Charizard X,Charizard-Mega-X,100.0,exact,Fire,Dragon
+Mega Charizard Y,Charizard-Mega-Y,100.0,exact,Fire,Flying
+Mega Delphox,Delphox-Mega,100.0,exact,Fire,Psychic
+Mega Dragonite,Dragonite-Mega,100.0,exact,Dragon,Flying
+Mega Drampa,Drampa-Mega,100.0,exact,Normal,Dragon
+Mega Floette,Floette-Mega,100.0,exact,Fairy,
+Mega Froslass,Froslass-Mega,100.0,exact,Ice,Ghost
+Mega Garchomp,Garchomp-Mega,100.0,exact,Dragon,Ground
+Mega Gardevoir,Gardevoir-Mega,100.0,exact,Psychic,Fairy
+Mega Gengar,Gengar-Mega,100.0,exact,Ghost,Poison
+Mega Glimmora,Glimmora-Mega,100.0,exact,Rock,Poison
+Mega Golurk,Golurk-Mega,100.0,exact,Ground,Ghost
+Mega Greninja,Greninja-Mega,100.0,exact,Water,Dark
+Mega Gyarados,Gyarados-Mega,100.0,exact,Water,Dark
+Mega Kangaskhan,Kangaskhan-Mega,100.0,exact,Normal,
+Mega Lopunny,Lopunny-Mega,100.0,exact,Normal,Fighting
+Mega Lucario,Lucario-Mega,100.0,exact,Fighting,Steel
+Mega Manectric,Manectric-Mega,100.0,exact,Electric,
+Mega Meganium,Meganium-Mega,100.0,exact,Grass,Fairy
+Mega Scizor,Scizor-Mega,100.0,exact,Bug,Steel
+Mega Scovillain,Scovillain-Mega,100.0,exact,Grass,Fire
+Mega Sharpedo,Sharpedo-Mega,100.0,exact,Water,Dark
+Mega Skarmory,Skarmory-Mega,100.0,exact,Steel,Flying
+Mega Starmie,Starmie-Mega,100.0,exact,Water,Psychic
+Mega Tyranitar,Tyranitar-Mega,100.0,exact,Rock,Dark
+Mega Venusaur,Venusaur-Mega,100.0,exact,Grass,Poison
 Meganium,Meganium,100.0,exact,Grass,
 Meowscarada,Meowscarada,100.0,exact,Grass,Dark
 Meowstic,Meowstic-Male,90.0,fuzzy,Psychic,
 Milotic,Milotic,100.0,exact,Water,
 Mimikyu,Mimikyu-Disguised,90.0,fuzzy,Ghost,Fairy
 Morpeko,Morpeko-Full-Belly,90.0,fuzzy,Electric,Dark
-Mow Rotom,Rotom-Mow,95.0,fuzzy,Electric,Ghost
+Mow Rotom,Rotom-Mow,100.0,exact,Electric,Grass
 Mudsdale,Mudsdale,100.0,exact,Ground,
 Ninetales,Ninetales,100.0,exact,Fire,
 Noivern,Noivern,100.0,exact,Flying,Dragon
 Oranguru,Oranguru,100.0,exact,Normal,Psychic
 Orthworm,Orthworm,100.0,exact,Steel,
 Palafin,Palafin-Zero,90.0,fuzzy,Water,
-Paldean Tauros,Tauros,90.0,fuzzy,Normal,
-Paldean Tauros Aqua Breed,Tauros-Paldea-Aqua-Breed,93.0612244897959,fuzzy,Normal,
-Paldean Tauros Blaze Breed,Tauros-Paldea-Blaze-Breed,93.13725490196079,fuzzy,Normal,
+Paldean Tauros,Tauros-Paldea-Combat-Breed,100.0,exact,Fighting,
+Paldean Tauros Aqua Breed,Tauros-Paldea-Aqua-Breed,100.0,exact,Fighting,Water
+Paldean Tauros Blaze Breed,Tauros-Paldea-Blaze-Breed,100.0,exact,Fighting,Fire
 Pangoro,Pangoro,100.0,exact,Fighting,Dark
 Passimian,Passimian,100.0,exact,Fighting,
 Pelipper,Pelipper,100.0,exact,Water,Flying
@@ -224,7 +224,7 @@ Venusaur,Venusaur,100.0,exact,Grass,Poison
 Victreebel,Victreebel,100.0,exact,Grass,Poison
 Vivillon,Vivillon,100.0,exact,Bug,Flying
 Volcarona,Volcarona,100.0,exact,Bug,Fire
-Wash Rotom,Rotom-Wash,95.0,fuzzy,Electric,Ghost
+Wash Rotom,Rotom-Wash,100.0,exact,Electric,Water
 Watchog,Watchog,100.0,exact,Normal,
 Weavile,Weavile,100.0,exact,Dark,Ice
 Whimsicott,Whimsicott,100.0,exact,Grass,Fairy

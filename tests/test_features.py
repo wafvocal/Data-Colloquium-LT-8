@@ -10,7 +10,12 @@ from vgcwin.dataset import (
     modelling_sample,
     target,
 )
-from vgcwin.stats import StatLookup, base_species, normalise_name
+from vgcwin.stats import (
+    StatLookup,
+    base_species,
+    form_name,
+    normalise_name,
+)
 
 
 def test_name_helpers():
@@ -20,13 +25,40 @@ def test_name_helpers():
     assert normalise_name("Rotom-Wash") == "rotom wash"
 
 
+@pytest.mark.parametrize(
+    ("sheet", "table"),
+    [
+        ("Wash Rotom", "Rotom-Wash"),
+        ("Galarian Slowbro", "Slowbro-Galar"),
+        ("Alolan Ninetales", "Ninetales-Alola"),
+        ("Paldean Tauros", "Tauros-Paldea-Combat-Breed"),
+        ("Paldean Tauros Aqua Breed", "Tauros-Paldea-Aqua-Breed"),
+        ("Mega Charizard X", "Charizard-Mega-X"),
+        ("Mega Gengar", "Gengar-Mega"),
+        ("Eternal Flower Floette", "Floette-Eternal"),
+        ("Pelipper", "Pelipper"),
+    ],
+)
+def test_form_name(sheet, table):
+    """Team-sheet form names are rewritten in the stat table style."""
+    assert form_name(sheet) == table
+
+
 def test_stat_lookup_exact_and_fuzzy(stats):
     """Exact names match at 100; near names pass the fuzzy threshold."""
     lookup = StatLookup(stats)
     assert lookup.match("Pelipper")[2] == "exact"
-    assert lookup.match("Wash Rotom")[2] == "fuzzy"
+    assert lookup.match("Wash Rotom")[2] == "exact"
+    assert lookup.match("Charizrd")[2] == "fuzzy"
     assert lookup.match("Zzzzzz")[2] == "unmatched"
-    assert lookup.types("Mega Charizard") == ("Fire", "Flying")
+    assert lookup.types("Zzzzzz") == ("Unknown", "None")
+
+
+def test_form_types_differ_from_v0(stats):
+    """Forms take their own types; the v0 lookup gave base types."""
+    assert StatLookup(stats).types("Wash Rotom") == ("Electric", "Water")
+    v0 = StatLookup(stats, v0=True)
+    assert v0.types("Mega Charizard") == ("Fire", "Flying")
 
 
 def test_team_average(stats):

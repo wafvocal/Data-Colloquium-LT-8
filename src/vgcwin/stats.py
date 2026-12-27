@@ -1,11 +1,18 @@
 """Match team members to the base stat table.
 
-Two lookups are kept from the v0 baseline because they produce
-different matches for some forms. Types use an exact match on the
-lower-cased name with ``Mega``, ``Primal`` and ``Eternal Flower``
-removed, and fall back to the first table entry that contains the
-name or is contained in it. Base stats use a normalised name and a
-fuzzy WRatio match of at least 85.
+Team sheets write forms as ``Galarian Slowbro``, ``Wash Rotom`` or
+``Mega Charizard X``, while the stat table writes ``Slowbro-Galar``,
+``Rotom-Wash`` and ``Charizard-Mega-X``. :func:`form_name` rewrites
+the first style into the second, and both types and base stats are
+then read from the one matched entry, by exact name or by a fuzzy
+WRatio match of at least 85.
+
+The v0 baseline used two separate lookups, which can be switched on
+with ``v0=True`` to reproduce its dataset. Its type lookup removed
+``Mega``, ``Primal`` and ``Eternal Flower`` and fell back to the
+first entry whose name contained the team-sheet name, so regional
+forms, Rotom forms and Megas that change type took the types of the
+base species.
 """
 
 import re
@@ -54,6 +61,51 @@ def base_species(name):
     return name.strip().lower()
 
 
+_REGIONS = {
+    "Alolan": "Alola",
+    "Galarian": "Galar",
+    "Hisuian": "Hisui",
+    "Paldean": "Paldea",
+}
+_ROTOM = re.compile(r"^(Heat|Wash|Frost|Fan|Mow) Rotom$")
+_REGIONAL = re.compile(rf"^({'|'.join(_REGIONS)}) (.+)$")
+_MEGA = re.compile(r"^Mega (.+?)(?: ([XY]))?$")
+
+
+def form_name(name):
+    """Rewrite a team-sheet form name in the stat table's style.
+
+    Parameters
+    ----------
+    name : str
+        Name as written on the team sheet.
+
+    Returns
+    -------
+    str
+        For example ``Rotom-Wash`` for ``Wash Rotom``,
+        ``Slowbro-Galar`` for ``Galarian Slowbro``,
+        ``Tauros-Paldea-Aqua-Breed`` for ``Paldean Tauros Aqua Breed``
+        and ``Charizard-Mega-X`` for ``Mega Charizard X``; other names
+        are returned unchanged.
+    """
+    name = str(name).strip()
+    if name == "Eternal Flower Floette":
+        return "Floette-Eternal"
+    if match := _ROTOM.match(name):
+        return f"Rotom-{match[1]}"
+    if match := _REGIONAL.match(name):
+        region, species = _REGIONS[match[1]], match[2]
+        if species.startswith("Tauros"):
+            breed = species.removeprefix("Tauros").strip() or "Combat Breed"
+            return f"Tauros-{region}-{breed.replace(' ', '-')}"
+        return f"{species}-{region}"
+    if match := _MEGA.match(name):
+        suffix = f"-{match[2]}" if match[2] else ""
+        return f"{match[1]}-Mega{suffix}"
+    return name
+
+
 def normalise_name(name):
     """Normalise a Pokemon name for the base stat lookup.
 
@@ -83,13 +135,16 @@ class StatLookup:
         Output of :func:`load_stats`.
     min_score : int, optional
         Smallest fuzzy score accepted for a base stat match.
+    v0 : bool, optional
+        Use the v0 baseline's two lookups, which ignore form names.
     """
 
-    def __init__(self, stats, min_score=FUZZY_MIN_SCORE):
+    def __init__(self, stats, min_score=FUZZY_MIN_SCORE, v0=False):
+        self.v0 = v0
         keyed = stats.set_index(stats["name"].str.lower())
         keyed = keyed[~keyed.index.duplicated(keep="last")]
         self._types = keyed[["type_1", "type_2"]].to_dict("index")
-        table = stats[["name", *STAT_COLS]].copy()
+        table = stats[["name", "type_1", "type_2", *STAT_COLS]].copy()
         table["key"] = table["name"].map(normalise_name)
         table = table.drop_duplicates("key", keep="first")
         self._stats = table.set_index("key")
@@ -101,6 +156,12 @@ class StatLookup:
         self.match = cache(self._match)
 
     def _find_types(self, name):
+        if not self.v0:
+            key, _, _ = self.match(name)
+            if key is None:
+                return "Unknown", "None"
+            row = self._stats.loc[key]
+            return row["type_1"], row["type_2"]
         cleaned = base_species(name)
         if cleaned in self._types:
             found = self._types[cleaned]
@@ -116,7 +177,7 @@ class StatLookup:
         return found["type_1"], found["type_2"]
 
     def _match(self, name):
-        key = normalise_name(name)
+        key = normalise_name(name if self.v0 else form_name(name))
         if key in self._key_set:
             return key, 100.0, "exact"
         best = process.extractOne(key, self._keys, scorer=fuzz.WRatio)

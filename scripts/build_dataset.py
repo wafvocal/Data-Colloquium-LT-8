@@ -5,9 +5,10 @@ Run from the repository root::
     python scripts/build_dataset.py
 
 Writes ``data/interim/teams.csv``, ``data/processed/features.csv`` and
-three summaries in ``results/``: entry counts at each filtering step,
-how each Pokemon name was matched to the stat table, and the share of
-teams carrying each feature.
+four summaries in ``results/``: entry counts at each filtering step,
+how each Pokemon name was matched to the stat table, the share of
+teams carrying each feature, and how many teams each feature changes
+for once form names are resolved, compared with the v0 lookups.
 """
 
 import pandas as pd
@@ -94,6 +95,37 @@ def feature_shares(table):
     )
 
 
+def form_fix_changes(table, v0_table):
+    """Count teams whose features change when forms are resolved.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Feature table built with form names resolved.
+    v0_table : pandas.DataFrame
+        Feature table built with the v0 lookups.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Each feature that differs, with the number of clean teams and
+        of modelling-sample teams where it differs.
+    """
+    keep = ~table["dropped"] & (table["games"] >= config.MIN_GAMES)
+    rows = []
+    for col in feature_columns(table, drop_total=False):
+        diff = (table[col] - v0_table[col]).abs() > 1e-9
+        if diff.any():
+            rows.append(
+                {
+                    "feature": col,
+                    "teams_changed": int(diff.sum()),
+                    "sample_teams_changed": int((diff & keep).sum()),
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def main():
     """Run the build and write every output file."""
     for folder in (config.INTERIM, config.PROCESSED, config.RESULTS):
@@ -117,6 +149,10 @@ def main():
     )
     feature_shares(table).to_csv(
         config.RESULTS / "feature_shares.csv", index=False
+    )
+    v0_table = build_features(teams, stats, v0=True)
+    form_fix_changes(table, v0_table).to_csv(
+        config.RESULTS / "form_fix_changes.csv", index=False
     )
     print(
         f"{len(raw)} scraped, {len(teams)} clean, "

@@ -83,7 +83,7 @@ def matchup_features(teams, lookup):
     return pd.DataFrame(rows, index=teams.index)
 
 
-def build_features(teams, stats):
+def build_features(teams, stats, v0=False):
     """Build the full feature table from clean teams.
 
     Parameters
@@ -92,6 +92,10 @@ def build_features(teams, stats):
         Output of :func:`vgcwin.clean.clean_teams`.
     stats : pandas.DataFrame
         Output of :func:`vgcwin.stats.load_stats`.
+    v0 : bool, optional
+        Reproduce the v0 baseline's name lookups, which give regional,
+        Rotom and some Mega forms the types and stats of the base
+        species.
 
     Returns
     -------
@@ -100,7 +104,7 @@ def build_features(teams, stats):
         averages, 40 move flags, 15 ability flags, 7 archetype flags
         and 18 matchup scores.
     """
-    lookup = StatLookup(stats)
+    lookup = StatLookup(stats, v0=v0)
     moves = features.top_moves(teams, TOP_MOVES)
     abilities = features.top_abilities(teams, TOP_ABILITIES)
     return pd.concat(
