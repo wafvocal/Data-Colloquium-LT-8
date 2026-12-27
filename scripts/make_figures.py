@@ -179,7 +179,7 @@ def main():
     )
     save(
         fig,
-        "fig07_importance",
+        "fig08_importance",
         "Dot and interval plot of the twelve features whose shuffling "
         "lowers test accuracy most.",
     )
@@ -195,7 +195,7 @@ def main():
     )
     save(
         fig,
-        "fig08_confusion",
+        "fig07_confusion",
         "Two by two confusion matrix with counts and row shares for the "
         f"{spec.label}.",
     )
