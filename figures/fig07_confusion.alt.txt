@@ -1,1 +1,1 @@
-Two by two confusion matrix with counts and row shares for the Linear SVM (L2).
+Two by two table for the Linear SVM (L1): 65% of below-threshold teams and 59% of winning teams are labelled correctly.

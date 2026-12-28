@@ -6,10 +6,10 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from vgcwin.config import SEED
+from vgcwin.config import SEED, SLOT_COLS
 from vgcwin.dataset import target
 from vgcwin.stats import form_name
-from vgcwin.teams import team_values
+from vgcwin.teams import slot_parts, team_values
 
 
 def pokemon_usage(teams, sample_rows):
@@ -181,3 +181,53 @@ def stat_correlations(table, y):
             "correlation": [table[c].corr(y) for c in cols],
         }
     )
+
+
+def flag_owners(teams, sample_rows, flags):
+    """Name the Pokemon that most often carries each move or ability.
+
+    Parameters
+    ----------
+    teams : pandas.DataFrame
+        Clean teams with the six slot columns.
+    sample_rows : pandas.Series of bool
+        Marks the teams in the modelling sample.
+    flags : list of str
+        Feature columns such as ``move_aqua_jet`` or
+        ``ability_unburden``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        For each flag, the Pokemon (base species) whose slots carry it
+        most often in the sample and that Pokemon's share of all slots
+        carrying it.
+    """
+    from vgcwin.features import feature_name
+
+    counts = {}
+    for _, row in teams.loc[sample_rows].iterrows():
+        for col in SLOT_COLS:
+            parts = slot_parts(row[col])
+            if parts is None:
+                continue
+            name, _, ability, moves = parts
+            species = form_name(name).split("-Mega")[0]
+            keys = [f"ability_{feature_name(ability)}"]
+            keys += [f"move_{feature_name(m)}" for m in moves]
+            for key in keys:
+                counts.setdefault(key, {}).setdefault(species, 0)
+                counts[key][species] += 1
+    rows = []
+    for flag in flags:
+        carriers = counts.get(flag, {})
+        total = sum(carriers.values())
+        top = max(carriers, key=carriers.get) if carriers else None
+        rows.append(
+            {
+                "feature": flag,
+                "owner": top,
+                "owner_share": carriers[top] / total if top else np.nan,
+            }
+        )
+    return pd.DataFrame(rows)

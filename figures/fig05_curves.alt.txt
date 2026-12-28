@@ -1,1 +1,1 @@
-Six panels of training and validation accuracy against each model's hyperparameter; validation accuracy stays between about 0.55 and 0.62.
+Six panels of accuracy against each model's hyperparameter; the highest mean validation accuracy, 0.610, sits under the dashed bar at 0.625.

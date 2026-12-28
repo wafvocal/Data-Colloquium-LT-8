@@ -1,1 +1,1 @@
-Dot plot of test accuracy for six models over 20 splits with a dashed line at 0.625; every mean lies left of the line.
+Dot plot of six models' test accuracy; the best mean is 0.622 with a corrected interval of 0.587 to 0.658, which contains the 0.625 bar.

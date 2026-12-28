@@ -34,17 +34,29 @@ def test_every_figure_renders(tmp_path, evaluation, teams):
     association = explore.feature_association(flags, y, n_boot=20)
     usage = explore.pokemon_usage(teams, teams["games"] >= 0)
     importance = models.importance(x, y, specs[1], 1, n_splits=2, n_jobs=1)
+    records = pd.DataFrame(
+        {"wins": [4, 5, 6, 7], "losses": [5, 4, 3, 2], "teams": [9, 12, 15, 4]}
+    )
     drawn = [
-        figures.pipeline_figure([("A", "a"), ("B", "b")], "t", "s", "src"),
-        figures.win_rate_figure(pd.Series([0.2, 0.6]), 0.57, "t", "s", "x"),
-        figures.usage_figure(usage, 2, "t", "s", "src"),
-        figures.association_figure(association, ["a", "b"], "t", "s", "src"),
-        figures.models_figure(test, summary, "t", "s", "src"),
+        figures.funnel_figure(
+            [("A", 100, ""), ("B", 80, "x"), ("C", 30, "y")],
+            [("main", 25), ("small", 5)],
+            "t",
+            "s",
+            "src",
+        ),
+        figures.records_figure(records, 6, "t", "s", "src"),
+        figures.usage_figure(usage, 2, 0.5, "t", "s", "src"),
+        figures.association_figure(
+            association, ["a", "b"], 0.05, "t", "s", "src"
+        ),
+        figures.models_figure(test, summary, ["knn"], "t", "s", "src"),
         figures.importance_figure(
             importance, list(importance["feature"]), "t", "s", "src"
         ),
         figures.confusion_figure(
             models.pooled_confusion(predictions, "knn"),
+            2,
             ["below", "winning"],
             "t",
             "s",
@@ -55,6 +67,8 @@ def test_every_figure_renders(tmp_path, evaluation, teams):
         viz.save(fig, f"f{i}", folder=tmp_path, alt="alt text")
         assert (tmp_path / f"f{i}.png").stat().st_size > 0
         assert (tmp_path / f"f{i}.alt.txt").read_text().strip() == "alt text"
+        # Title, subtitle and source line are drawn on every figure.
+        assert {"t", "s", "Source: src"} <= {t.get_text() for t in fig.texts}
 
 
 def test_curves_figure_has_six_panels():
@@ -74,8 +88,19 @@ def test_curves_figure_has_six_panels():
             for s in specs
         ]
     )
-    fig = figures.curves_figure(full, specs, "t", "s", "src")
+    fig = figures.curves_figure(
+        full, specs, {"knn": 5, "svm_l2": 0.01}, 0.62, "t", "s", "src"
+    )
     assert len(fig.axes) == 6
+    assert fig.axes[0].get_xlabel() == "Neighbours k"
+
+
+def test_wilson_interval_brackets_the_share():
+    """The interval holds the observed share and stays in [0, 1]."""
+    low, high = figures.wilson_interval([0, 30, 50], [50, 50, 50])
+    assert low[0] == pytest.approx(0, abs=1e-12)
+    assert low[1] < 0.6 < high[1]
+    assert high[2] == pytest.approx(1)
 
 
 @pytest.mark.parametrize(

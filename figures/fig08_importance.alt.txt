@@ -1,1 +1,1 @@
-Dot and interval plot of the twelve features whose shuffling lowers test accuracy most.
+Shuffling Aqua Jet lowers accuracy by 3.9 points and Unburden by 3.7; 2 of the 12 largest drops stay above zero in 97.5% of splits.

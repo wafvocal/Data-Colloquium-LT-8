@@ -16,11 +16,12 @@ without Inter redraws them in another sans serif.
 
 import io
 import os
+import textwrap
 from pathlib import Path
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
-from matplotlib import font_manager, patheffects
+from matplotlib import font_manager, patheffects, transforms
 from matplotlib.colors import LinearSegmentedColormap
 
 PAPER = "#ffffff"  # white, as in journal and Datawrapper charts
@@ -166,29 +167,63 @@ def use_style():
     return family
 
 
-def headline(fig, title, subtitle=None):
-    """Title and subtitle laid out above constrained axes."""
-    fig.get_layout_engine().set(rect=(0, 0, 1, 0.86 if subtitle else 0.9))
+def headline(fig, title, subtitle=None, wrap=110):
+    """Lay out a title and subtitle above constrained axes.
+
+    The text sits at fixed point offsets from the top edge, and the
+    space reserved for it is set in inches, so short and tall figures
+    get the same gap between title, subtitle and plot.
+
+    Parameters
+    ----------
+    fig : matplotlib.figure.Figure
+        Figure with a constrained layout engine.
+    title : str
+        The takeaway, one line.
+    subtitle : str, optional
+        What was measured and how to read it; wrapped at ``wrap``
+        characters.
+    wrap : int, optional
+        Line length of the subtitle in characters.
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+        The same figure.
+    """
+    lines = textwrap.wrap(subtitle, wrap) if subtitle else []
+    top = transforms.offset_copy(
+        fig.transFigure, fig=fig, y=-2, units="points"
+    )
     fig.text(
         0.0,
-        0.985,
+        1.0,
         title,
         ha="left",
         va="top",
         fontsize=12,
         fontweight="semibold",
         color=INK,
+        transform=top,
     )
-    if subtitle:
+    if lines:
+        below = transforms.offset_copy(
+            fig.transFigure, fig=fig, y=-20, units="points"
+        )
         fig.text(
             0.0,
-            0.915,
-            subtitle,
+            1.0,
+            "\n".join(lines),
             ha="left",
             va="top",
             fontsize=8.5,
             color=MUTED,
+            linespacing=1.3,
+            transform=below,
         )
+    reserve = (24 + 13 * len(lines) + 8) / 72
+    height = fig.get_figheight()
+    fig.get_layout_engine().set(rect=(0, 0, 1, 1 - reserve / height))
     return fig
 
 

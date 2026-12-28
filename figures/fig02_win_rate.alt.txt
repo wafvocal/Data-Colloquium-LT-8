@@ -1,1 +1,1 @@
-Histogram of team win rates with a dashed line at 0.57; 638 of 1302 teams lie at or above it.
+Bar chart of nine-round records: 322 teams went 5-4 and 413 went 6-3, the first winning record.

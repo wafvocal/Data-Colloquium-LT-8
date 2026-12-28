@@ -1,1 +1,1 @@
-Two panels for the fifteen most used Pokemon: bars of the share of teams using each, and dots of the winning share of those teams against the overall share.
+Of the 15 most used Pokemon, Floette-Eternal, Basculegion, Kingambit, Charizard and Garchomp teams win above the 49% of all teams and Incineroar and Sinistcha teams below it; the others overlap it.

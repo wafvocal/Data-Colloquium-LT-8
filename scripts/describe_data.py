@@ -24,6 +24,7 @@ from vgcwin.dataset import (
 )
 from vgcwin.explore import (
     feature_association,
+    flag_owners,
     pokemon_usage,
     stat_correlations,
 )
@@ -54,6 +55,9 @@ def main():
         config.save_csv,
         config.RESULTS / "feature_association_nine_rounds.csv",
         index=False,
+    )
+    flag_owners(teams, in_sample(teams), flags).pipe(
+        config.save_csv, config.RESULTS / "flag_owners.csv", index=False
     )
     stat_correlations(sample, y).pipe(
         config.save_csv, config.RESULTS / "stat_correlations.csv", index=False

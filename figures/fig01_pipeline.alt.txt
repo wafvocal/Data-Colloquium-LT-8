@@ -1,1 +1,1 @@
-Flow of five boxes from scraping six tournaments to classifying 1,302 teams with six models over 20 splits.
+Three bars shrink from 6,434 scraped entries to 6,016 well-formed sheets and 1,302 teams that finished with eight or more games; 1,246 of those come from the Grand Champions Festival.
