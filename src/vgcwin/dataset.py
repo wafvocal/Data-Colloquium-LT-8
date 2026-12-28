@@ -36,6 +36,29 @@ FEATURE_PREFIXES = (
 FEATURE_SUFFIX = "_type_matchup_score"
 
 
+def team_members(row, lookup):
+    """Battle-form names of a team's six members.
+
+    Parameters
+    ----------
+    row : pandas.Series
+        One team.
+    lookup : vgcwin.stats.StatLookup
+        Resolves Mega and Primal forms from held items.
+
+    Returns
+    -------
+    list
+        One name per slot, ``None`` where the slot is empty.
+    """
+    return [
+        lookup.resolve(name, item)
+        for name, item in zip(
+            team_values(row, 0), team_values(row, 1), strict=True
+        )
+    ]
+
+
 def stat_features(teams, lookup):
     """Average base stats of each team.
 
@@ -51,7 +74,7 @@ def stat_features(teams, lookup):
     pandas.DataFrame
         The ``team_avg_<stat>`` columns.
     """
-    names = teams.apply(lambda row: team_values(row, 0), axis=1)
+    names = teams.apply(lambda row: team_members(row, lookup), axis=1)
     return pd.DataFrame(
         names.map(lookup.team_average).tolist(), index=teams.index
     )
@@ -77,7 +100,7 @@ def matchup_features(teams, lookup):
     for _, row in teams.iterrows():
         types = [
             lookup.types(name) if name is not None else ("Unknown", None)
-            for name in team_values(row, 0)
+            for name in team_members(row, lookup)
         ]
         rows.append(defensive_scores(types, matrix))
     return pd.DataFrame(rows, index=teams.index)
@@ -113,7 +136,7 @@ def build_features(teams, stats, v0=False):
             stat_features(teams, lookup),
             features.move_features(teams, moves),
             features.ability_features(teams, abilities),
-            features.archetype_features(teams),
+            features.archetype_features(teams, v0=v0),
             matchup_features(teams, lookup),
         ],
         axis=1,

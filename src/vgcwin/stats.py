@@ -61,6 +61,9 @@ def base_species(name):
     return name.strip().lower()
 
 
+# Endings of Mega Stone names, lower case ("charizardite y").
+_STONE_ENDINGS = ("ite", "ite x", "ite y")
+
 _REGIONS = {
     "Alolan": "Alola",
     "Galarian": "Galar",
@@ -184,6 +187,46 @@ class StatLookup:
         if best is None or best[1] < self.min_score:
             return None, best[1] if best else None, "unmatched"
         return best[0], best[1], "fuzzy"
+
+    def resolve(self, name, item):
+        """Name the form a team member takes in battle.
+
+        A Pokemon holding its Mega Stone, or Kyogre and Groudon holding
+        their Primal Orb, fight in that form, so the stat table entry
+        for the form is used when it exists. Sheets write such members
+        either as ``Mega Charizard Y`` or as ``Charizard`` holding
+        Charizardite Y; both resolve to ``Charizard-Mega-Y``.
+
+        Parameters
+        ----------
+        name : str or None
+            Name as written on the team sheet.
+        item : str or None
+            Held item as written on the team sheet.
+
+        Returns
+        -------
+        str or None
+            The table-style form name, or ``name`` unchanged in v0 mode
+            and when the item changes no form.
+        """
+        if self.v0 or name is None or not isinstance(item, str):
+            return name
+        base = form_name(name)
+        species = base.split("-")[0]
+        held = item.strip().lower()
+        if held in ("red orb", "blue orb"):
+            candidate = f"{species}-Primal"
+        elif held.endswith(_STONE_ENDINGS) and held != "eviolite":
+            suffix = (
+                f"-{held[-1].upper()}" if held[-2:] in (" x", " y") else ""
+            )
+            candidate = f"{species}-Mega{suffix}"
+        else:
+            return name
+        return (
+            candidate if normalise_name(candidate) in self._key_set else name
+        )
 
     def stat_row(self, name):
         """Return the base stats of the entry matched to ``name``.

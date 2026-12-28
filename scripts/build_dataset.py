@@ -20,9 +20,9 @@ from vgcwin.dataset import (
     feature_columns,
     modelling_sample,
     target,
+    team_members,
 )
 from vgcwin.stats import StatLookup, load_stats
-from vgcwin.teams import team_values
 
 
 def filter_counts(raw, teams, sample):
@@ -143,8 +143,9 @@ def main():
     filter_counts(raw, teams, sample).to_csv(
         config.RESULTS / "filter_counts.csv", index=False
     )
-    names = teams.apply(lambda row: team_values(row, 0), axis=1).explode()
-    StatLookup(stats).audit(names).to_csv(
+    lookup = StatLookup(stats)
+    names = teams.apply(lambda row: team_members(row, lookup), axis=1)
+    lookup.audit(names.explode()).to_csv(
         config.RESULTS / "name_matches.csv", index=False
     )
     feature_shares(table).to_csv(

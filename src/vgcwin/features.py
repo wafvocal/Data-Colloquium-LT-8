@@ -159,8 +159,27 @@ def ability_features(teams, abilities):
     )
 
 
-def _team_abilities_with_megas(row):
-    """List a team's abilities plus those its Mega forms gain."""
+# The same gains keyed by the form name a sheet may use instead.
+FORM_ABILITIES = {
+    "Mega Charizard Y": "Drought",
+    "Mega Tyranitar": "Sand Stream",
+    "Primal Kyogre": "Primordial Sea",
+    "Primal Groudon": "Desolate Land",
+    "Mega Gengar": "Shadow Tag",
+    "Mega Abomasnow": "Snow Warning",
+    "Mega Pinsir": "Aerilate",
+    "Mega Froslass": "Snow Warning",
+}
+_STONES = {stone.lower(): gained for stone, gained in MEGA_ABILITIES.items()}
+
+
+def _team_abilities_with_megas(row, v0=False):
+    """List a team's abilities plus those its Mega forms gain.
+
+    The v0 rule matched any Mega whose name contained the stone's
+    species, so Mega Charizard X gained Charizard Y's Drought, and it
+    compared item names case by case; ``v0=True`` keeps that rule.
+    """
     abilities = []
     for col in SLOT_COLS:
         parts = slot_parts(row[col])
@@ -168,6 +187,12 @@ def _team_abilities_with_megas(row):
             continue
         name, item, ability, _ = parts
         abilities.append(ability)
+        if not v0:
+            held = str(item).strip().lower()
+            gained = _STONES.get(held) or FORM_ABILITIES.get(str(name).strip())
+            if gained:
+                abilities.append(gained)
+            continue
         if item in MEGA_ABILITIES:
             abilities.append(MEGA_ABILITIES[item])
         for stone, gained in MEGA_ABILITIES.items():
@@ -177,13 +202,15 @@ def _team_abilities_with_megas(row):
     return abilities
 
 
-def archetype_features(teams):
+def archetype_features(teams, v0=False):
     """Flag the seven team archetypes of the v0 baseline.
 
     Parameters
     ----------
     teams : pandas.DataFrame
         Clean teams.
+    v0 : bool, optional
+        Use the v0 rule for abilities gained by Mega forms.
 
     Returns
     -------
@@ -192,7 +219,7 @@ def archetype_features(teams):
     """
     rows = []
     for _, row in teams.iterrows():
-        abilities = set(_team_abilities_with_megas(row))
+        abilities = set(_team_abilities_with_megas(row, v0=v0))
         moves = set(team_moves(row))
         rows.append(
             {

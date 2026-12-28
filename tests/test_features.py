@@ -99,3 +99,58 @@ def test_build_features_and_sample(teams, stats):
     # Team 2 dropped out; teams 0 and 1 played ten and eight games.
     assert list(sample["Name"]) == ["a", "b"]
     assert list(target(sample, threshold=0.57)) == [1, 0]
+
+
+def test_resolve_mega_and_primal_forms():
+    """A held Mega Stone or Primal Orb gives the battle form."""
+    stats = pd.DataFrame(
+        {
+            "name": [
+                "Charizard",
+                "Charizard-Mega-X",
+                "Charizard-Mega-Y",
+                "Kyogre",
+                "Kyogre-Primal",
+                "Pelipper",
+            ],
+            "type_1": ["Fire", "Fire", "Fire", "Water", "Water", "Water"],
+            "type_2": ["Flying", "Dragon", "Flying", None, None, "Flying"],
+            **{
+                c: [1] * 6
+                for c in [
+                    "hp",
+                    "attack",
+                    "defense",
+                    "sp_attack",
+                    "sp_defense",
+                    "speed",
+                    "base_stat_total",
+                ]
+            },
+        }
+    )
+    lookup = StatLookup(stats)
+    assert lookup.resolve("Charizard", "charizardite x") == "Charizard-Mega-X"
+    assert lookup.resolve("Mega Charizard Y", "Charizardite Y") == (
+        "Charizard-Mega-Y"
+    )
+    assert lookup.resolve("Kyogre", "Blue Orb") == "Kyogre-Primal"
+    assert lookup.resolve("Pelipper", "White Herb") == "Pelipper"
+    assert lookup.resolve("Pelipper", "Eviolite") == "Pelipper"
+    assert StatLookup(stats, v0=True).resolve(
+        "Charizard", "Charizardite X"
+    ) == ("Charizard")
+
+
+def test_mega_charizard_x_is_not_sun(teams):
+    """Only the Y stone gives Drought; v0 also gave it to Mega X."""
+    row = teams.iloc[[0]].copy()
+    row["Pokemon 1"] = str(
+        ["Mega Charizard X", "Charizardite X", "Tough Claws", []]
+    )
+    row["Pokemon 2"] = str(["Pelipper", "Leftovers", "Keen Eye", []])
+    for col in [f"Pokemon {i}" for i in range(3, 7)]:
+        row[col] = row["Pokemon 2"]
+    assert features.archetype_features(row).iloc[0]["archetype_sun"] == 0
+    old = features.archetype_features(row, v0=True)
+    assert old.iloc[0]["archetype_sun"] == 1
