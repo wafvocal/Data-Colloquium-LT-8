@@ -589,12 +589,19 @@ event at each step.
         ),
         code(
             """
-show("filter_counts", {
-    "tournament": "event", "scraped": "scraped",
-    "malformed": "malformed", "clean": "clean", "dropped": "dropped",
-    "under_min_games": "under 8 games", "modelling": "modelled",
-    "winning": "winning",
-})
+show(
+    "filter_counts",
+    {
+        "tournament": "event",
+        "scraped": "scraped",
+        "malformed": "malformed",
+        "clean": "clean",
+        "dropped": "dropped",
+        "under_min_games": "under 8 games",
+        "modelling": "modelled",
+        "winning": "winning",
+    },
+)
 """
         ),
         md(
@@ -955,14 +962,23 @@ below it.
         ),
         code(
             """
-show("model_summary", {
-    "label": "model", "accuracy_mean": "accuracy",
-    "accuracy_std": "sd", "accuracy_ci_low": "ci low",
-    "accuracy_ci_high": "ci high", "precision_mean": "precision",
-    "recall_mean": "recall", "f1_mean": "F1", "roc_auc_mean": "ROC AUC",
-    "train_accuracy_mean": "train acc", "chosen_mode": "chosen value",
-    "share_beating_pcc_125": "share above bar",
-})
+show(
+    "model_summary",
+    {
+        "label": "model",
+        "accuracy_mean": "accuracy",
+        "accuracy_std": "sd",
+        "accuracy_ci_low": "ci low",
+        "accuracy_ci_high": "ci high",
+        "precision_mean": "precision",
+        "recall_mean": "recall",
+        "f1_mean": "F1",
+        "roc_auc_mean": "ROC AUC",
+        "train_accuracy_mean": "train acc",
+        "chosen_mode": "chosen value",
+        "share_beating_pcc_125": "share above bar",
+    },
+)
 """
         ),
         md(
@@ -1038,13 +1054,28 @@ against a majority rate of {sd_major} and a bar of {sd_bar}.
             """
 sens = pd.read_csv(RESULTS / "sensitivity.csv")
 best = sens.sort_values("accuracy_mean").groupby("population").tail(1)
-best[["population", "model", "teams", "majority_rate", "pcc_125",
-      "accuracy_mean", "accuracy_ci_low", "accuracy_ci_high",
-      "roc_auc_mean"]].rename(columns={
-    "majority_rate": "majority", "pcc_125": "bar",
-    "accuracy_mean": "accuracy", "accuracy_ci_low": "ci low",
-    "accuracy_ci_high": "ci high", "roc_auc_mean": "ROC AUC",
-})
+best[
+    [
+        "population",
+        "model",
+        "teams",
+        "majority_rate",
+        "pcc_125",
+        "accuracy_mean",
+        "accuracy_ci_low",
+        "accuracy_ci_high",
+        "roc_auc_mean",
+    ]
+].rename(
+    columns={
+        "majority_rate": "majority",
+        "pcc_125": "bar",
+        "accuracy_mean": "accuracy",
+        "accuracy_ci_low": "ci low",
+        "accuracy_ci_high": "ci high",
+        "roc_auc_mean": "ROC AUC",
+    }
+)
 """
         ),
         md(
