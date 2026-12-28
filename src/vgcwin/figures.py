@@ -86,6 +86,29 @@ def wilson_interval(wins, n, level=0.95):
     return centre - half, centre + half
 
 
+def _note(ax, x, y, text):
+    """Write a muted note to the right of a bar's count label.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axis holding the bar.
+    x, y : float
+        End of the bar.
+    text : str
+        Note text.
+    """
+    ax.annotate(
+        text,
+        (x, y),
+        xytext=(36, 0),
+        textcoords="offset points",
+        va="center",
+        fontsize=7.5,
+        color=viz.MUTED,
+    )
+
+
 def funnel_figure(stages, split, title, subtitle, source):
     """Entries kept at each step, with the modelled teams by event.
 
@@ -113,24 +136,38 @@ def funnel_figure(stages, split, title, subtitle, source):
         ax.text(
             count + top * 0.01,
             row,
-            f"{count:,}  {note}",
+            f"{count:,}",
             va="center",
             fontsize=7.5,
         )
+        if note:
+            _note(ax, count, row, note)
     left = 0
-    colors = [viz.ACCENT, LIGHT_ACCENT]
+    colors = [viz.CONTEXT, viz.ACCENT]
     for (_, count), color in zip(split, colors, strict=False):
         ax.barh(y[-1], count, left=left, color=color, height=0.62)
         left += count
     ax.text(
         left + top * 0.01,
         y[-1],
-        f"{stages[-1][1]:,}  {stages[-1][2]}",
+        f"{stages[-1][1]:,}",
         va="center",
         fontsize=7.5,
     )
+    _note(ax, left, y[-1], stages[-1][2])
+    small_label, small = split[-1]
+    ax.annotate(
+        small_label,
+        (left - small / 2, y[-1] - 0.31),
+        xytext=(left + top * 0.03, y[-1] - 0.62),
+        fontsize=7.5,
+        color=viz.ACCENT,
+        va="center",
+        arrowprops={"arrowstyle": "-", "color": viz.ACCENT, "lw": 0.7},
+    )
     ax.set_yticks(y, [label for label, _, _ in stages])
-    ax.set_xlim(0, top * 1.55)
+    ax.set_xlim(0, top * 1.4)
+    ax.set_ylim(y[-1] - 0.9, y[0] + 0.5)
     ax.xaxis.set_major_locator(MaxNLocator(4))
     ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     ax.set_xlabel("Entries")
@@ -222,7 +259,13 @@ def usage_figure(usage, top, overall, title, subtitle, source):
     )
     y = np.arange(len(rows))
     left.barh(y, rows["share_of_teams"] * 100, color=viz.CONTEXT)
-    left.set_yticks(y, rows["pokemon"])
+    left.set_yticks(
+        y,
+        [
+            f"{p} ({t})"
+            for p, t in zip(rows["pokemon"], rows["teams"], strict=True)
+        ],
+    )
     left.set_xlabel("Teams using it (%)")
     _hbar_axis(left)
     wins = np.round(rows["share_winning"] * rows["teams"])
@@ -246,13 +289,21 @@ def usage_figure(usage, top, overall, title, subtitle, source):
         va="bottom",
     )
     right.set_ylim(-0.6, len(rows) + 0.2)
+    right.set_xlim(
+        min(low.min(), overall) * 100 - 2, max(high.max(), overall) * 100 + 2
+    )
     right.set_xlabel("Of those teams, share winning (%), 95% interval")
     _hbar_axis(right)
     return _finish(fig, title, subtitle, source)
 
 
-def association_figure(table, labels, alpha, title, subtitle, source):
+def association_figure(table, labels, family, title, subtitle, source):
     """Dot-and-interval plot of winning-share gaps, with a block gap.
+
+    The thick line is each flag's own 95% bootstrap interval; the thin
+    line extends it to a Bonferroni interval for ``family`` flags. A
+    gap is coloured only when the thin interval excludes zero, so
+    colour and drawn interval always agree.
 
     Parameters
     ----------
@@ -261,8 +312,8 @@ def association_figure(table, labels, alpha, title, subtitle, source):
         positive gaps first, each block in plotting order.
     labels : list of str
         Display label of each row.
-    alpha : float
-        Holm-adjusted p-value below which a gap is coloured.
+    family : int
+        Number of flags compared, for the Bonferroni interval.
     title, subtitle, source : str
         Figure text.
 
@@ -277,12 +328,16 @@ def association_figure(table, labels, alpha, title, subtitle, source):
     positions[positive:] += 0.8
     y = positions.max() - positions
     fig, ax = viz.new_figure(viz.FULL, 0.9 + 0.24 * len(table))
-    clear = table["p_holm"].to_numpy() < alpha
+    z = stats.norm.ppf(1 - 0.05 / (2 * family))
+    half = z * table["se"].to_numpy() * 100
+    wide_low, wide_high = diff - half, diff + half
+    clear = (wide_low > 0) | (wide_high < 0)
     colors = np.where(
         clear, np.where(diff > 0, viz.ACCENT, viz.SECOND), viz.CONTEXT
     )
+    ax.hlines(y, wide_low, wide_high, color=colors, lw=0.8)
     ax.hlines(
-        y, table["ci_low"] * 100, table["ci_high"] * 100, color=colors, lw=1.4
+        y, table["ci_low"] * 100, table["ci_high"] * 100, color=colors, lw=2.6
     )
     ax.scatter(diff, y, color=colors, zorder=3, s=18)
     ax.axvline(0, color=viz.MUTED, lw=0.8)
@@ -301,7 +356,9 @@ AXIS_NAMES = {
 }
 
 
-def curves_figure(curves, specs, chosen, bar, title, subtitle, source):
+def curves_figure(
+    curves, specs, chosen, bar, title, subtitle, source, chosen_share=None
+):
     """Training and validation accuracy across each model's grid.
 
     Parameters
@@ -312,6 +369,8 @@ def curves_figure(curves, specs, chosen, bar, title, subtitle, source):
         Models to draw, one panel each, in reading order.
     chosen : dict
         Most often chosen hyperparameter value per model name.
+    chosen_share : dict, optional
+        Share of splits that chose that value, printed by the ring.
     bar : float
         Accuracy a useful model must beat, drawn in every panel.
     title, subtitle, source : str
@@ -357,6 +416,16 @@ def curves_figure(curves, specs, chosen, bar, title, subtitle, source):
                 lw=1.0,
                 zorder=4,
             )
+            if chosen_share and spec.name in chosen_share:
+                ax.annotate(
+                    f"{round(chosen_share[spec.name] * 20)}/20",
+                    (float(pick), val),
+                    xytext=(0, -11),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=6.5,
+                    color=viz.INK,
+                )
         if spec.param in ("C", "learning_rate"):
             ax.set_xscale("log")
             # Label whole decades only, so tick labels never collide.
@@ -371,6 +440,15 @@ def curves_figure(curves, specs, chosen, bar, title, subtitle, source):
         ax.set_xlabel(AXIS_NAMES.get(spec.param, spec.param), fontsize=7.5)
     for ax in axes[::ncols]:
         ax.set_ylabel("Accuracy")
+        ax.annotate(
+            f"bar {bar:.3f}",
+            (0.02, bar),
+            xycoords=("axes fraction", "data"),
+            xytext=(0, 2),
+            textcoords="offset points",
+            fontsize=6.5,
+            va="bottom",
+        )
     return _finish(fig, title, subtitle, source)
 
 
@@ -379,7 +457,8 @@ def models_figure(test, summary, highlight, title, subtitle, source):
 
     Gray dots are single splits and the thin gray line spans their
     middle 95%. The thick line is the corrected 95% interval of the
-    mean, and the tick is the mean. Highlighted models are blue.
+    mean, and the tick is the mean. Highlighted models are near-black,
+    since no model is above the bar.
 
     Parameters
     ----------
@@ -417,10 +496,18 @@ def models_figure(test, summary, highlight, title, subtitle, source):
     for i, name in enumerate(order):
         acc = test.loc[test["model"] == name, "accuracy"].to_numpy()
         jitter = np.linspace(-0.16, 0.16, len(acc))
-        ax.scatter(acc, i + jitter, s=6, color=viz.CONTEXT, zorder=2)
+        ax.scatter(
+            acc,
+            i + jitter,
+            s=7,
+            color=viz.CONTEXT,
+            edgecolor=viz.PAPER,
+            linewidth=0.3,
+            zorder=5,
+        )
         low, high = np.percentile(acc, [2.5, 97.5])
         ax.hlines(i, low, high, color=viz.CONTEXT, lw=0.8)
-        color = viz.ACCENT if name in highlight else viz.MUTED
+        color = "#333333" if name in highlight else viz.CONTEXT
         ax.hlines(
             i,
             info.loc[name, "accuracy_ci_low"],
@@ -491,6 +578,7 @@ def importance_figure(table, labels, title, subtitle, source):
     ax.axvline(0, color=viz.MUTED, lw=0.8)
     ax.set_yticks(y, labels)
     ax.set_xlabel("Drop in test accuracy when shuffled (points)")
+    ax.set_xlim(min(low.min(), 0) - 0.5, high.max() + 0.5)
     _hbar_axis(ax)
     return _finish(fig, title, subtitle, source)
 
@@ -514,13 +602,13 @@ def confusion_figure(matrix, splits, class_names, title, subtitle, source):
     matplotlib.figure.Figure
         The drawn figure.
     """
-    fig, ax = viz.new_figure(viz.HALF + 1.1, 2.9)
+    fig, ax = viz.new_figure(viz.HALF + 0.4, 2.9)
     values = matrix.to_numpy() / splits
     totals = values.sum(axis=1, keepdims=True)
     shares = np.divide(
         values, totals, out=np.zeros_like(values), where=totals > 0
     )
-    fills = np.array([["#e6eef8", "#f2f2f2"], ["#f2f2f2", "#e6eef8"]])
+    fills = np.array([["#e6e6e6", "#f5f5f5"], ["#f5f5f5", "#e6e6e6"]])
     for (i, j), count in np.ndenumerate(values):
         ax.add_patch(
             mpatches.Rectangle(

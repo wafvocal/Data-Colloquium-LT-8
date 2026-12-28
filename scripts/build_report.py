@@ -340,9 +340,7 @@ def result_numbers(n):
     rates = matrix.diagonal() / matrix.sum(axis=1)
     n["recall_below"] = pct(rates[0])
     n["recall_win"] = pct(rates[1])
-    n["test_teams"] = (
-        f"{round(int(n['sample'].replace(',', '')) * config.TEST_SIZE)}"
-    )
+    n["test_teams"] = f"{matrix.sum() / config.N_SPLITS:.0f}"
 
     imp = pd.read_csv(R / "feature_importance.csv")
     for i, key in enumerate(("imp1", "imp2")):
@@ -543,11 +541,10 @@ scripts in `scripts/` run them in order, as the README describes.
         figure(
             1,
             "fig01_pipeline",
-            "Entries kept at each data step of the pipeline. The last "
-            "bar is the modelling sample, split into the Grand Champions "
-            "Festival (dark) and the five small events (light). The "
+            "Pipeline of the study as entries kept per data step. The "
             "features and the classifier comparison of Section 3 run on "
-            "that last bar. Source: `results/filter_counts.csv`.",
+            "the last bar, whose blue segment holds the five small "
+            "events. Source: `results/filter_counts.csv`.",
         ),
         code(SETUP),
     ]
@@ -894,9 +891,10 @@ associations only.
             "intervals from 1,000 resamples. Shown are the eight largest "
             "positive and six largest negative gaps among flags held by "
             "5% to 95% of teams, labelled with the Pokémon that carries "
-            "the flag most often. The intervals hold for each flag alone; "
-            "colour marks gaps that survive the Holm correction. Source: "
-            "`results/feature_association.csv`.",
+            "the flag most often. The thin line widens each interval by a "
+            "Bonferroni factor for all 60 flags, which is stricter than the "
+            "Holm test in the text, so Sludge Bomb passes Holm and stays "
+            "gray here. Source: `results/feature_association.csv`.",
         ),
         md(
             """
@@ -921,9 +919,9 @@ k-nearest-neighbour model spreads its choices: its modal value, k =
             "fig05_curves",
             "Mean training (gray) and validation (blue) accuracy in "
             "five-fold cross-validation against each model's "
-            "hyperparameter; the band is one standard deviation over the "
-            "training splits, the ring marks the value chosen most often "
-            "and the dashed line the 0.625 bar. Panels follow the order "
+            "hyperparameter, averaged over the 20 splits. A ring that "
+            "holds in few splits, such as 3 of 20, marks a weak "
+            "preference among near-equal values. Panels follow the order "
             "of Figure 6. Source: `results/model_curves.csv`.",
         ),
         md(
@@ -946,11 +944,10 @@ below it.
         figure(
             6,
             "fig06_models",
-            "Test accuracy of each model in the 20 splits (gray dots) "
-            "and their middle 95% (thin line). The tick marks the mean "
-            "and the thick line its corrected 95% interval (Nadeau & "
-            "Bengio, 2003); blue marks the two leading models. The "
-            "dashed line is the 0.625 bar and the solid line chance. "
+            "Test accuracy of the six models over 20 splits. The thick "
+            "line is the corrected interval of Nadeau and Bengio (2003), "
+            "which widens the plain interval because the splits share "
+            "training rows; the counts at right use each split's own bar. "
             "Source: `results/model_test.csv`.",
         ),
         table(
@@ -995,8 +992,8 @@ both classes in similar numbers, so the model favours neither class.
         figure(
             7,
             "fig07_confusion",
-            "Confusion matrix of the best model as mean counts per test "
-            "split, with each cell's share of its observed class; correct "
+            "Confusion matrix of the best model, averaged over the 20 "
+            "test splits so that the counts describe one split; correct "
             "cells are in bold. Source: `results/confusion.csv`.",
         ),
         md(
@@ -1018,12 +1015,11 @@ the same Pokémon.
         figure(
             8,
             "fig08_importance",
-            "Permutation importance of the twelve features whose "
-            "shuffling lowers the best model's test accuracy most, as "
-            "the mean over 20 splits with their middle 95%. Blue marks "
-            "features whose drop stays above zero. Labels name the "
-            "Pokémon that carries each flag most often. Source: "
-            "`results/feature_importance.csv`.",
+            "Permutation importance of the best model, ten shuffles per "
+            "feature in each of 20 splits; the twelve largest are shown. "
+            "The gray features overlap zero and each other, so their "
+            "order carries little meaning, and flags of one Pokémon share "
+            "their importance. Source: `results/feature_importance.csv`.",
         ),
         md(
             """

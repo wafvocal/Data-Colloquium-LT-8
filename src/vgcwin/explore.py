@@ -69,7 +69,8 @@ def feature_association(x, y, n_boot=1000, seed=SEED):
     pandas.DataFrame
         For each feature: share of teams carrying it, winning share
         with and without it, the difference and its 95% percentile
-        bootstrap interval, sorted by the difference. A flag that every
+        bootstrap interval, its bootstrap standard error (``se``),
+        sorted by the difference. A flag that every
         team carries, or none does, gets NaN for the difference and the
         interval.
     """
@@ -93,6 +94,7 @@ def feature_association(x, y, n_boot=1000, seed=SEED):
         # Constant flags leave an all-NaN column; their interval is NaN.
         warnings.simplefilter("ignore", RuntimeWarning)
         low, high = np.nanpercentile(boot, [2.5, 97.5], axis=0)
+        spread = np.nanstd(boot, axis=0, ddof=1)
     table = pd.DataFrame(
         {
             "feature": x.columns,
@@ -102,6 +104,7 @@ def feature_association(x, y, n_boot=1000, seed=SEED):
             "difference": on - off,
             "ci_low": low,
             "ci_high": high,
+            "se": spread,
         }
     )
     table["p_value"] = two_proportion_p(values, outcome)

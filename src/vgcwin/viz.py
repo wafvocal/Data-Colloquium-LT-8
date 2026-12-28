@@ -221,9 +221,11 @@ def headline(fig, title, subtitle=None, wrap=110):
             linespacing=1.3,
             transform=below,
         )
-    reserve = (24 + 13 * len(lines) + 8) / 72
+    reserve = (22 + 13 * len(lines)) / 72
     height = fig.get_figheight()
-    fig.get_layout_engine().set(rect=(0, 0, 1, 1 - reserve / height))
+    fig.get_layout_engine().set(
+        rect=(0, 0, 1, 1 - reserve / height), h_pad=0.02
+    )
     return fig
 
 

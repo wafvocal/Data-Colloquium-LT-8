@@ -1,1 +1,1 @@
-Teams with Adaptability · Basculegion reach the threshold 20 points more often; 4 of the 14 gaps shown do not hold after the Holm correction.
+Teams with Adaptability · Basculegion reach the threshold 20 points more often; 9 of the 14 gaps shown exclude zero after adjusting for 60 flags.

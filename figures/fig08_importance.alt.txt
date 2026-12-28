@@ -1,1 +1,1 @@
-Shuffling Aqua Jet lowers accuracy by 3.9 points and Unburden by 3.7; 2 of the 12 largest drops stay above zero in 97.5% of splits.
+Shuffling Aqua Jet and Unburden lowers accuracy by 3.9 and 3.7 points on average, with a 2.5th percentile above zero over 20 splits; the other 10 features shown overlap zero and each other.
