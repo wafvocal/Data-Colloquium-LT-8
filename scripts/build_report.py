@@ -1079,7 +1079,7 @@ leans most on the flags of Basculegion and Sneasler. Stat averages and
 type matchups each add a little, with drops that overlap zero. A
 sheet records choices made before the event, while a result also
 depends on pairings, opponents and in-game decisions, which the sheet
-leaves out. The modest gain over chance fits that division.
+leaves out, and the modest gain over chance is consistent with that.
 
 Usage in VGC can shift quickly after a strong result, so the
 Pokémon that led in April may lose their edge once opponents adapt.
