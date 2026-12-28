@@ -17,6 +17,8 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
+from vgcwin.config import SLOT_COLS
+
 BASE_URL = "https://play.limitlesstcg.com"
 HEADERS = {"User-Agent": "vgcwin-research-scraper/0.2"}
 
@@ -151,7 +153,5 @@ def scrape_tournament(tournament_id, pause=1.0):
         team = parse_teamlist(html) if has_list else []
         team = [str(member) for member in team] + [None] * (6 - len(team))
         slots.append(team[:6])
-    slot_frame = pd.DataFrame(
-        slots, columns=[f"Pokemon {i}" for i in range(1, 7)]
-    )
+    slot_frame = pd.DataFrame(slots, columns=SLOT_COLS)
     return pd.concat([standings.drop(columns="teamlist"), slot_frame], axis=1)

@@ -16,7 +16,12 @@ average with the target (``stat_correlations.csv``).
 import pandas as pd
 
 from vgcwin import config
-from vgcwin.dataset import feature_columns, modelling_sample, target
+from vgcwin.dataset import (
+    feature_columns,
+    in_sample,
+    modelling_sample,
+    target,
+)
 from vgcwin.explore import (
     feature_association,
     pokemon_usage,
@@ -30,25 +35,28 @@ def main():
     """Compute the summaries and write them to ``results/``."""
     teams = pd.read_csv(config.TEAMS_FILE)
     table = pd.read_csv(config.FEATURES_FILE)
-    in_sample = ~teams["dropped"] & (teams["games"] >= config.MIN_GAMES)
-    pokemon_usage(teams, in_sample).to_csv(
-        config.RESULTS / "pokemon_usage.csv", index=False
+    pokemon_usage(teams, in_sample(teams)).pipe(
+        config.save_csv, config.RESULTS / "pokemon_usage.csv", index=False
     )
     sample = modelling_sample(table)
     y = target(sample)
     flags = [c for c in feature_columns(sample) if c.startswith(FLAGS)]
-    feature_association(sample[flags], y).to_csv(
-        config.RESULTS / "feature_association.csv", index=False
+    feature_association(sample[flags], y).pipe(
+        config.save_csv,
+        config.RESULTS / "feature_association.csv",
+        index=False,
     )
     nine = sample[
         (sample["games"] == config.NINE_ROUNDS)
         & (sample["tournament"] == config.MAIN_EVENT)
     ]
-    feature_association(nine[flags], target(nine)).to_csv(
-        config.RESULTS / "feature_association_nine_rounds.csv", index=False
+    feature_association(nine[flags], target(nine)).pipe(
+        config.save_csv,
+        config.RESULTS / "feature_association_nine_rounds.csv",
+        index=False,
     )
-    stat_correlations(sample, y).to_csv(
-        config.RESULTS / "stat_correlations.csv", index=False
+    stat_correlations(sample, y).pipe(
+        config.save_csv, config.RESULTS / "stat_correlations.csv", index=False
     )
 
 

@@ -174,6 +174,25 @@ def feature_columns(table, drop_total=True):
     return cols
 
 
+def in_sample(table, min_games=MIN_GAMES):
+    """Mark entries that finished the event with enough games.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Clean teams or the feature table, with ``dropped`` and
+        ``games`` columns.
+    min_games : int, optional
+        Fewest games an entry must have played.
+
+    Returns
+    -------
+    pandas.Series of bool
+        ``True`` for entries in the modelling sample.
+    """
+    return ~table["dropped"].astype(bool) & (table["games"] >= min_games)
+
+
 def modelling_sample(table, min_games=MIN_GAMES):
     """Keep entries that finished the event with enough games.
 
@@ -193,8 +212,7 @@ def modelling_sample(table, min_games=MIN_GAMES):
     pandas.DataFrame
         Entries that did not drop and played at least ``min_games``.
     """
-    keep = ~table["dropped"] & (table["games"] >= min_games)
-    return table.loc[keep].reset_index(drop=True)
+    return table.loc[in_sample(table, min_games)].reset_index(drop=True)
 
 
 def target(table, threshold=WIN_THRESHOLD):

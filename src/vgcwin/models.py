@@ -1,4 +1,4 @@
-"""Repeated-split evaluation of the five classifiers of the v0 baseline.
+"""Repeated-split evaluation of the six classifiers of the v0 baseline.
 
 Each model is a pipeline of a standard scaler and a classifier, so the
 scaler is fit on training rows only. For every random split the

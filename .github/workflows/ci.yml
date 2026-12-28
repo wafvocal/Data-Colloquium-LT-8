@@ -14,11 +14,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install ruff
-        run: pip install "ruff>=0.17"
+        run: pip install "ruff==0.17.8"
       - name: Lint (PEP 8 at 79 characters, numpy docstrings)
         run: ruff check .
       - name: Format
         run: ruff format --check .
+      - name: Prose (README and report)
+        run: python scripts/check_prose.py
 
   test:
     runs-on: ubuntu-latest

@@ -21,3 +21,8 @@ Thumbs.db
 
 # Secrets
 .env
+htmlcov/
+coverage.xml
+build/
+dist/
+.mypy_cache/

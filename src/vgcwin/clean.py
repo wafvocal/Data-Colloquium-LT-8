@@ -33,9 +33,9 @@ def load_tournaments(directory=TOURNAMENT_DIR, sources=None):
         frame.insert(0, "tournament", event["slug"])
         frames.append(frame)
     teams = pd.concat(frames, ignore_index=True)
-    teams["Win Rate"] = (
-        teams["Win Rate"].astype(str).str.rstrip("%").astype(float) / 100
-    )
+    # Players with no games carry "N/A", which becomes NaN.
+    percent = teams["Win Rate"].astype(str).str.rstrip("%")
+    teams["Win Rate"] = pd.to_numeric(percent, errors="coerce") / 100
     return teams
 
 

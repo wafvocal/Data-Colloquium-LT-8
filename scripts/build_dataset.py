@@ -18,6 +18,7 @@ from vgcwin.clean import clean_teams, invalid_mask, load_tournaments
 from vgcwin.dataset import (
     build_features,
     feature_columns,
+    in_sample,
     modelling_sample,
     target,
     team_members,
@@ -112,7 +113,7 @@ def form_fix_changes(table, v0_table):
         of modelling-sample teams where it differs, and a last row,
         ``any_feature``, counting teams with at least one change.
     """
-    keep = ~table["dropped"] & (table["games"] >= config.MIN_GAMES)
+    keep = in_sample(table)
     rows = []
     any_diff = pd.Series(False, index=table.index)
     for col in feature_columns(table, drop_total=False):
@@ -143,27 +144,27 @@ def main():
 
     raw = load_tournaments()
     teams = clean_teams(raw)
-    teams.to_csv(config.TEAMS_FILE, index=False)
+    teams.pipe(config.save_csv, config.TEAMS_FILE, index=False)
 
     stats = load_stats()
     table = build_features(teams, stats)
-    table.to_csv(config.FEATURES_FILE, index=False)
+    table.pipe(config.save_csv, config.FEATURES_FILE, index=False)
     sample = modelling_sample(table)
 
-    filter_counts(raw, teams, sample).to_csv(
-        config.RESULTS / "filter_counts.csv", index=False
+    filter_counts(raw, teams, sample).pipe(
+        config.save_csv, config.RESULTS / "filter_counts.csv", index=False
     )
     lookup = StatLookup(stats)
     names = teams.apply(lambda row: team_members(row, lookup), axis=1)
-    lookup.audit(names.explode()).to_csv(
-        config.RESULTS / "name_matches.csv", index=False
+    lookup.audit(names.explode()).pipe(
+        config.save_csv, config.RESULTS / "name_matches.csv", index=False
     )
-    feature_shares(table).to_csv(
-        config.RESULTS / "feature_shares.csv", index=False
+    feature_shares(table).pipe(
+        config.save_csv, config.RESULTS / "feature_shares.csv", index=False
     )
     v0_table = build_features(teams, stats, v0=True)
-    form_fix_changes(table, v0_table).to_csv(
-        config.RESULTS / "form_fix_changes.csv", index=False
+    form_fix_changes(table, v0_table).pipe(
+        config.save_csv, config.RESULTS / "form_fix_changes.csv", index=False
     )
     print(
         f"{len(raw)} scraped, {len(teams)} clean, "

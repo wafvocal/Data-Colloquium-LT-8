@@ -67,3 +67,21 @@ def load_sources(path=SOURCES_FILE):
     """
     with Path(path).open(encoding="utf-8") as handle:
         return yaml.safe_load(handle)
+
+
+def save_csv(frame, path, **kwargs):
+    """Write a table with LF line endings and fixed float precision.
+
+    Fixed endings and ten significant digits keep reruns on any
+    operating system or pandas version byte for byte identical.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        Table to write.
+    path : pathlib.Path
+        Destination file.
+    **kwargs
+        Passed on to :meth:`pandas.DataFrame.to_csv`.
+    """
+    frame.to_csv(path, lineterminator="\n", float_format="%.10g", **kwargs)

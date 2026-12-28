@@ -23,3 +23,11 @@ repos:
         exclude: \.svg$
       - id: check-added-large-files
         args: [--maxkb=5000]
+  - repo: local
+    hooks:
+      - id: check-prose
+        name: check prose for vague words, dashes and short openers
+        entry: python scripts/check_prose.py
+        language: system
+        files: ^(README\.md|main\.ipynb)$
+        pass_filenames: false

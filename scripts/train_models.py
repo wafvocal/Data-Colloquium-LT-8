@@ -96,29 +96,34 @@ def main():
                 "min_games": config.MIN_GAMES,
             }
         ]
-    ).to_csv(config.RESULTS / "target_balance.csv", index=False)
+    ).pipe(config.save_csv, config.RESULTS / "target_balance.csv", index=False)
 
     test, curves, predictions = models.evaluate(x, y)
-    test.to_csv(config.RESULTS / "model_test.csv", index=False)
-    curves.to_csv(config.RESULTS / "model_curves.csv", index=False)
+    test.pipe(config.save_csv, config.RESULTS / "model_test.csv", index=False)
+    curves.pipe(
+        config.save_csv, config.RESULTS / "model_curves.csv", index=False
+    )
     summary = models.summarise(test)
-    summary.to_csv(config.RESULTS / "model_summary.csv", index=False)
+    summary.pipe(
+        config.save_csv, config.RESULTS / "model_summary.csv", index=False
+    )
 
     best = summary.iloc[0]
     spec = models.SPEC_BY_NAME[best["model"]]
-    value = best["chosen_mode"]
-    if isinstance(spec.grid[0], int):
-        value = int(value)
-    models.pooled_confusion(predictions, spec.name).to_csv(
-        config.RESULTS / "confusion.csv"
+    # The chosen column mixes ints and floats; use the grid value.
+    value = next(v for v in spec.grid if v == best["chosen_mode"])
+    models.pooled_confusion(predictions, spec.name).pipe(
+        config.save_csv, config.RESULTS / "confusion.csv"
     )
-    models.importance(x, y, spec, value).to_csv(
-        config.RESULTS / "feature_importance.csv", index=False
+    models.importance(x, y, spec, value).pipe(
+        config.save_csv, config.RESULTS / "feature_importance.csv", index=False
     )
-    models.grouped_split_check(x, y, sample["Name"], spec, value).to_csv(
-        config.RESULTS / "grouped_split.csv", index=False
+    models.grouped_split_check(x, y, sample["Name"], spec, value).pipe(
+        config.save_csv, config.RESULTS / "grouped_split.csv", index=False
     )
-    sensitivity(table).to_csv(config.RESULTS / "sensitivity.csv", index=False)
+    sensitivity(table).pipe(
+        config.save_csv, config.RESULTS / "sensitivity.csv", index=False
+    )
     print(summary[["label", "accuracy_mean", "roc_auc_mean"]].to_string())
     print(f"1.25 x PCC = {pcc_125:.3f}; best model {spec.label} ({value})")
 

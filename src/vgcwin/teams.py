@@ -8,6 +8,7 @@ event before it ended.
 """
 
 import ast
+import copy
 import re
 from dataclasses import dataclass
 from functools import cache
@@ -33,7 +34,7 @@ def parse_slot(cell):
     """Turn one team-slot cell into a list.
 
     Parsed cells are cached, since the same team sheet is read by
-    several feature builders; treat the returned list as read-only.
+    several feature builders, and each call returns a fresh copy.
 
     Parameters
     ----------
@@ -49,7 +50,8 @@ def parse_slot(cell):
     if not isinstance(cell, str):
         return None
     value = _literal(cell)
-    return value if isinstance(value, list) and value else None
+    # Copy, so callers cannot change the cached parse.
+    return copy.deepcopy(value) if isinstance(value, list) and value else None
 
 
 def slot_is_invalid(cell):

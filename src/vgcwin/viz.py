@@ -6,12 +6,12 @@ context and one accent carries the point, uncertainty is shown, values
 are labelled directly, and every figure has a source line.
 
 The categorical order below passed the dataviz palette validator on
-the paper colour #fcfcfa (adjacent pairs: worst CVD dE 11.8, normal
-vision 20.5). With every pair in play (scatter, network maps) only the
-first three slots stay apart, so those figures colour at most three
-groups and fold the rest into OTHER or into small multiples. Orange,
-aqua, yellow and pink are below 3:1 contrast on paper: they are used
-for fills and marks with direct labels, never for text or thin lines.
+white (adjacent pairs: worst colour-blind distance 11.8, normal vision
+20.5). Orange, aqua, yellow and pink are below 3:1 contrast on white:
+they are used for fills and marks with direct labels, never for text
+or thin lines. Figures look for the Inter typeface in the user's font
+folder and fall back to the next available family, so a machine
+without Inter redraws them in another sans serif.
 """
 
 import io
@@ -69,11 +69,9 @@ FONT_PREFERENCE = (
     "Arial",
     "DejaVu Sans",
 )
+_LOCAL = os.environ.get("LOCALAPPDATA")
 FONT_DIRS = (
-    Path(os.environ.get("LOCALAPPDATA", ""))
-    / "Microsoft"
-    / "Windows"
-    / "Fonts",
+    (Path(_LOCAL) / "Microsoft" / "Windows" / "Fonts",) if _LOCAL else ()
 )
 
 # widths in inches (full and half page)
@@ -88,7 +86,7 @@ def _register_colormaps():
 
 
 def _register_fonts():
-    """Add .ttf/.otf files from the repo and user font folders."""
+    """Add .ttf/.otf files from the user font folder, if present."""
     for folder in FONT_DIRS:
         if not folder.is_dir():
             continue

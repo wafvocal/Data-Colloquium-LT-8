@@ -23,7 +23,11 @@ features
 dataset
     Assemble the feature table and the modelling sample.
 models
-    Repeated-split evaluation of the five classifiers.
+    Repeated-split evaluation of the six classifiers.
+explore
+    Descriptive summaries of the modelling sample.
+viz
+    House chart style.
 figures
     Report figures.
 """

@@ -76,3 +76,10 @@ def test_records_frame_columns():
     assert list(frame.index) == [5, 7]
     assert frame.loc[7, "dropped"]
     assert frame.loc[5, "win_rate_exact"] == pytest.approx(0.9)
+
+
+def test_parse_slot_returns_a_copy():
+    """Changing a parsed slot leaves later parses of the cell intact."""
+    cell = "['Pelipper', 'Sitrus Berry', 'Drizzle', ['Protect']]"
+    parse_slot(cell)[3].append("Hurricane")
+    assert parse_slot(cell)[3] == ["Protect"]
