@@ -50,6 +50,51 @@ def pct(value, digits=0):
     return f"{value * 100:.{digits}f}%"
 
 
+def words(count):
+    """Spell out counts under ten, as house style asks.
+
+    Parameters
+    ----------
+    count : int
+        A count.
+
+    Returns
+    -------
+    str
+        ``two`` for 2, ``12`` for 12.
+    """
+    spelled = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+    ]
+    return spelled[count] if 0 <= count < 10 else f"{count:,}"
+
+
+def short_model(label):
+    """Shorten ``Linear SVM (L1)`` to ``L1 machine`` for running text.
+
+    Parameters
+    ----------
+    label : str
+        Model label from the summary table.
+
+    Returns
+    -------
+    str
+        The short name, or the label unchanged for other models.
+    """
+    match = re.match(r"Linear SVM \((L\d)\)", label)
+    return f"{match[1]} machine" if match else label
+
+
 def join_names(names):
     """Join names as ``a``, ``a and b`` or ``a, b and c``.
 
@@ -119,8 +164,12 @@ def data_numbers(n):
     n["main_sample_share"] = pct(main["modelling"] / total["modelling"], 1)
     n["small_lo"] = f"{small['scraped'].min()}"
     n["small_hi"] = f"{small['scraped'].max()}"
-    n["small_sample"] = f"{small['modelling'].sum()}"
-    n["small_winning"] = f"{small['winning'].sum()}"
+    small_n, small_w = small["modelling"].sum(), small["winning"].sum()
+    n["small_win_text"] = (
+        f"all {small_n} of their sample teams are"
+        if small_n == small_w
+        else f"{small_w} of their {small_n} sample teams are"
+    )
 
     raw = load_tournaments()
     teams = pd.read_csv(config.TEAMS_FILE)
@@ -154,6 +203,7 @@ def data_numbers(n):
     n["wr_mean"] = f"{sample['win_rate_exact'].mean():.3f}"
     n["wr_median"] = f"{sample['win_rate_exact'].median():.3f}"
     n["wr_sd"] = f"{sample['win_rate_exact'].std():.3f}"
+    n["wr_nine"] = f"{nine['win_rate_exact'].mean():.3f}"
     repeats = teams.groupby("Name")["tournament"].nunique().gt(1).sum()
     n["repeat_names"] = f"{repeats}"
     n["sample_repeat_rows"] = f"{sample['Name'].duplicated(keep=False).sum()}"
@@ -244,8 +294,6 @@ def result_numbers(n):
     best_name = summary.index[0]
     best = summary.iloc[0]
     second = summary.iloc[1]
-    n["best_label"] = best["label"]
-    n["second_label"] = second["label"]
     n["best_acc"] = f"{best['accuracy_mean']:.3f}"
     n["best_lo"] = f"{best['accuracy_ci_low']:.3f}"
     n["best_hi"] = f"{best['accuracy_ci_high']:.3f}"
@@ -256,10 +304,12 @@ def result_numbers(n):
     first_n = round(best["share_beating_pcc_125"] * splits)
     second_n = round(second["share_beating_pcc_125"] * splits)
     n["beats_text"] = (
-        f"{first_n} each"
+        f"each beat the bar in {first_n} of {splits} splits"
         if first_n == second_n
-        else f"{first_n} and {second_n}"
+        else f"beat the bar in {first_n} and {second_n} of {splits} splits"
     )
+    n["best_short"] = short_model(best["label"])
+    n["second_short"] = short_model(second["label"])
     _, _, _, se = models.corrected_interval(
         test.loc[test["model"] == best_name, "accuracy"]
     )
@@ -279,7 +329,12 @@ def result_numbers(n):
     mean_val = curves.groupby(["model", "value"])["validation_accuracy"].mean()
     n["val_max"] = f"{mean_val.max():.3f}"
     knn_curve = mean_val.loc["knn"]
-    n["knn_peak"] = f"{knn_curve.idxmax():g}"
+    peak = knn_curve.idxmax()
+    n["knn_peak_text"] = (
+        "its mean validation curve also peaks there"
+        if float(peak) == float(summary.loc["knn", "chosen_mode"])
+        else f"its mean validation curve peaks at k = {peak:g}"
+    )
 
     matrix = pd.read_csv(R / "confusion.csv", index_col=0).to_numpy()
     rates = matrix.diagonal() / matrix.sum(axis=1)
@@ -297,7 +352,7 @@ def result_numbers(n):
             owners.loc[feat, "owner"] if feat in owners.index else ""
         )
         n[f"{key}_val"] = f"{imp.iloc[i]['importance_mean'] * 100:.1f}"
-    n["imp_steady"] = f"{(imp['importance_p025'] > 0).sum()}"
+    n["imp_steady"] = words((imp["importance_p025"] > 0).sum())
     ranks = imp.reset_index(drop=True)
     for key, feat in (
         ("rank_adapt", "ability_adaptability"),
@@ -317,7 +372,9 @@ def result_numbers(n):
         rows = sens[sens["population"] == pop]
         top = rows.sort_values("accuracy_mean", ascending=False).iloc[0]
         n[f"{key}_teams"] = f"{top['teams']:,}"
-        n[f"{key}_label"] = models.SPEC_BY_NAME[top["model"]].label
+        n[f"{key}_label"] = short_model(
+            models.SPEC_BY_NAME[top["model"]].label
+        )
         n[f"{key}_acc"] = f"{top['accuracy_mean']:.3f}"
         n[f"{key}_lo"] = f"{top['accuracy_ci_low']:.3f}"
         n[f"{key}_hi"] = f"{top['accuracy_ci_high']:.3f}"
@@ -414,11 +471,12 @@ inside each of {n_splits} stratified train and test splits. The two
 linear support vector machines lead, and the better one reaches a
 mean test accuracy of {best_acc}. Its corrected 95% interval, {best_lo}
 to {best_hi}, contains the usefulness bar of {pcc_125}, set at 1.25
-times the proportional chance rate. On the cleanest
-subgroup, nine-round teams of the main event, accuracy rises to
+times the proportional chance rate. On the main event's nine-round
+teams, which all played the same number of games, accuracy reaches
 {s9_acc} against a bar of {s9_bar}. Team sheets therefore carry a
-weak signal about results, led by flags that mark Basculegion,
-Sneasler, Kingambit and Floette-Eternal. The report recommends adding
+weak signal about results. Flags of Basculegion, Kingambit and
+Floette-Eternal show the largest winning gaps, and the model relies
+most on those of Basculegion and Sneasler. The report recommends adding
 player history and match-level data before sheets are used to judge
 individual teams.
 """,
@@ -437,12 +495,12 @@ and full team sheet. Those sheets list every Pokémon with its held
 item, ability and four moves, so a field's team choices can be set
 beside its results.
 
-The report therefore sets out to answer one question: **can the
-composition of a team, as written on its team sheet, predict whether
-that team wins at least 57% of its games?** The colloquium version
-chose the 0.57 threshold.
-For the {nine} teams that played the main event's nine rounds, it
-separates a 6-3 record from 5-4, one game apart (Section 2.3).
+This report sets out to answer one question: **can the composition
+of a team, as written on its team sheet, predict whether that team
+wins at least 57% of its games?** The 0.57 threshold comes from the
+colloquium version. For the {nine} teams that played the main event's
+nine rounds, it separates a 6-3 record from 5-4, one game apart
+(Section 2.3).
 
 The answer matters to players, who choose a team weeks before an
 event and want to know how much of a result the team itself explains.
@@ -455,8 +513,9 @@ needed.
 
 This edition restructures the colloquium project into a tested Python
 package and corrects six problems in the original notebooks. Records
-were joined back on player name, which gave {repeat_names} names that
-appear in more than one event the wrong record (Section 2.3).
+were joined back on player name, so the {repeat_names} names that
+appear in more than one event could take another entry's record
+(Section 2.3).
 Regional, Rotom and Mega forms took the types and stats of their base
 species (Section 3.1). The scaler was refit on the test split, and
 hyperparameters were read from test curves. The precision and recall
@@ -553,8 +612,8 @@ they leave the sample at the next step, and place is outside the
 feature set in any case. All {names} distinct Pokémon forms on the
 sheets match an entry in the stat table, {names_exact} of them exactly.
 The other {names_fuzzy} match the default form of a species that has
-several, such as Aegislash to Aegislash-Shield. The feature table
-therefore has no missing values; Section 7 discusses the default
+several, such as Aegislash to Aegislash-Shield. Every feature is
+thus defined for every team, and Section 7 discusses the default
 forms.
 """,
             n,
@@ -568,8 +627,8 @@ played at least eight games, which leaves {sample} of {clean} teams
 ({sample_share}). The filter removes {dropped} teams ({dropped_share})
 marked as dropped and {short} more with fewer than eight games.
 Limitless marks a player who leaves before the last round as dropped,
-and the record stops there. A dropped team's win rate therefore rests
-on fewer games and reflects when the player chose to stop. Each entry is
+and the record stops there. A dropped team's win rate rests on fewer
+games and reflects when the player chose to stop. Each entry is
 judged on its own record; the colloquium version merged records on
 player name, which gave {v0_rows} rows. The filter concentrates the
 sample in the large event, which supplies {main_sample} of the
@@ -586,8 +645,8 @@ teams), as Figure 2 shows. The other {other} teams, from both the
 main event and the small events, reached later rounds by advancing,
 and {other_win} of them are winning. The five
 small events ran {swiss_lo} or {swiss_hi} Swiss rounds, so a player
-there reached eight games only in the top cut, and all {small_winning}
-of their {small_sample} sample teams are winning.
+there reached eight games only in the top cut, and {small_win_text}
+winning.
 
 The proportional chance criterion is the accuracy of guessing each
 class at its observed rate, here {pcc}. A useful classifier must clear
@@ -607,16 +666,16 @@ class at its observed rate, here {pcc}. A useful classifier must clear
             """
 ### 2.4 What the sample plays
 
-The sample uses {n_species} Pokémon, and a small group dominates it:
-{lead_mon} appears on {lead_share} of teams. Figure 3 sets the use of
+The sample uses {n_species} Pokémon, and {lead_mon} alone appears on
+{lead_share} of teams. Figure 3 sets the use of
 the 15 most common Pokémon beside the share of their teams that reach
-the threshold. Among them, {above_names} teams win more often than
-the {share_winning} of all teams, with intervals that exclude that
-share, while {below_names} teams win less often. Team averages of
+the threshold. Among them, {above_names} teams reach the threshold more
+often than the {share_winning} of all teams, with intervals that
+exclude that share, while {below_names} teams reach it less often. Team averages of
 base stats relate weakly to winning (Table 2). The point-biserial
 correlation, a Pearson correlation with a 0/1 target, is {r_attack}
 for attack, {r_hp} for HP and {r_spatk} for special attack. Protect
-appears on {protect_share} of teams and so separates no one.
+appears on {protect_share} of teams, so its flag is nearly constant.
 """,
             n,
         ),
@@ -733,8 +792,8 @@ training sets overlap, so their plain standard error understates the
 uncertainty of the mean. The corrected resampled t interval of Nadeau
 and Bengio (2003) inflates the variance by the ratio of test to
 training rows. The report uses it to judge whether a mean differs from
-the {pcc_125} bar. The report also counts the splits in which a
-model's accuracy exceeds the bar computed on that split's test labels.
+the {pcc_125} bar. It also counts the splits in which a model's
+accuracy exceeds the bar computed on that split's test labels.
 The best model is the one with the highest mean test accuracy.
 """,
             n,
@@ -749,8 +808,8 @@ is averaged over ten shuffles in each split, with the hyperparameter
 fixed at the value chosen most often. The middle 95% of the split
 results shows its spread. Flags that mark the same Pokémon share
 their importance, because shuffling one leaves its partners to carry
-the same information, so a low rank for one flag can hide a strong
-group.
+the same information. A low rank for one flag can therefore hide a
+strong group.
 
 Three checks test how far the result depends on the sample. A grouped
 split keeps each player name on one side of the split (Kaufman et
@@ -760,7 +819,7 @@ sensitivity runs repeat the whole evaluation on other samples. The
 first keeps the {nine} nine-round teams of the main event, where every
 team played the same number of games and winning means a 6-3 record.
 The second keeps every team with at least eight games, dropped or not,
-which removes the survivorship of the main sample. The winning gaps of single flags get a two-proportion test, with a
+which lifts the main sample's requirement that a player finish. The winning gaps of single flags get a two-proportion test, with a
 Holm correction across all {family} varying flags for the number of
 comparisons (Holm, 1979).
 """,
@@ -777,8 +836,8 @@ lists it as future work. Move and ability flags cover the {top_moves}
 and {top_abilities} most common choices, so that each flag appears on
 enough teams to estimate its effect. Rarer options would add sparse
 columns that {sample} rows cannot support. The lists are
-chosen once on all clean teams, a choice that uses no outcome
-information. Random stratified splits are the main design because the
+chosen once on all clean teams from usage counts alone, before any
+outcome enters. Random stratified splits are the main design because the
 colloquium results used them, and the grouped split and the two
 sensitivity samples test how much they flatter the models. Repeated
 five-fold cross-validation would be an alternative to {n_splits}
@@ -805,15 +864,15 @@ kits of three Pokémon (Figure 4). Adaptability belongs to Basculegion
 in {adapt_owner_share} of the slots that carry it. Teams with it reach
 the threshold {adapt_gap} percentage points more often than teams
 without it (95% percentile bootstrap interval {adapt_lo} to
-{adapt_hi}; Efron & Tibshirani, 1993). Aqua Jet shows {aqua_gap} points ({aqua_lo} to
-{aqua_hi}), Kingambit's Kowtow Cleave {kowtow_gap} points ({kowtow_lo}
+{adapt_hi}; Efron & Tibshirani, 1993). Basculegion's Aqua Jet shows {aqua_gap} points ({aqua_lo}
+to {aqua_hi}), Kingambit's Kowtow Cleave {kowtow_gap} points ({kowtow_lo}
 to {kowtow_hi}), and Floette-Eternal's Flower Veil {flower_gap} points
 ({flower_lo} to {flower_hi}). Intimidate, carried by {intim_share} of
 teams, goes with a gap of {intim_gap} points ({intim_lo} to
 {intim_hi}). On the negative side only {neg_holm} keep their gaps
 after the Holm correction, and {holm_count} of the {family} flags do
 in all. Among the nine-round teams the Adaptability gap
-shrinks to {adapt_gap9} points, so part of each pooled gap comes from
+shrinks to {adapt_gap9} points, so part of the pooled gap comes from
 teams that played more rounds. These flags mostly identify which
 Pokémon a team runs, so they describe this event's metagame and record
 associations only.
@@ -840,13 +899,13 @@ Across every grid, the highest mean validation accuracy is {val_max},
 while training accuracy varies widely (Figure 5). The random forest
 fits its training rows almost perfectly, at a mean of {rf_train},
 because its trees grow to full depth by default. The linear support
-vector machines keep training and validation accuracy close, which
-shows that the strongly regularised models overfit least. Some
+vector machines keep training and validation accuracy close, which is
+consistent with strong regularisation limiting overfitting. Some
 choices sit at or near a grid edge. The L2 machine chooses C =
 {svm_l2_pick} in {svm_l2_pick_n} of {n_splits} splits. The
-k-nearest-neighbour model most often chooses k = {knn_pick}, the
-largest value, in just {knn_pick_n} splits, and its mean validation
-curve peaks at k = {knn_peak}.
+k-nearest-neighbour model spreads its choices: its modal value, k =
+{knn_pick} and the largest on the grid, wins {knn_pick_n} of
+{n_splits} splits, and {knn_peak_text}.
 """,
             n,
         ),
@@ -864,12 +923,12 @@ curve peaks at k = {knn_peak}.
             """
 ### 4.3 Model comparison
 
-The two linear support vector machines lead with mean test
-accuracies of {best_acc} ({best_label}) and {second_acc}
-({second_label}), and ROC AUCs of {best_auc} and {second_auc} (Table
-4). The {best_label}'s corrected 95% interval runs from {best_lo} to
-{best_hi} and contains the {pcc_125} bar. The two machines beat the
-bar in {beats_text} of {n_splits} splits (Figure 6). The tree
+The two linear support vector machines lead, with mean test
+accuracies of {best_acc} for the {best_short} and {second_acc} for the
+{second_short}, and ROC AUCs of {best_auc} and {second_auc} (Table 4).
+The {best_short}'s corrected 95% interval runs from {best_lo} to
+{best_hi} and contains the {pcc_125} bar. The two machines
+{beats_text} (Figure 6). The tree
 ensembles and k-nearest neighbours follow at {rest_lo} to {rest_hi},
 with ROC AUCs of {rest_auc_lo} to {rest_auc_hi}. Every model sits well
 above chance, and each corrected interval contains the bar or lies
@@ -911,10 +970,9 @@ show("model_summary", {
 ### 4.4 Errors
 
 Averaged over the {n_splits} test sets of {test_teams} teams, the
-{best_label} labels {recall_below} of teams below the threshold and
+{best_short} labels {recall_below} of teams below the threshold and
 {recall_win} of winning teams correctly (Figure 7). The errors fall on
-both classes in similar numbers, so the model favours neither answer.
-Its limit lies in how little the sheet separates the classes.
+both classes in similar numbers, so the model favours neither class.
 """,
             n,
         ),
@@ -929,7 +987,7 @@ Its limit lies in how little the sheet separates the classes.
             """
 ### 4.5 Which features the model uses
 
-Shuffling {imp1} ({imp1_owner}) lowers the {best_label}'s test accuracy
+Shuffling {imp1} ({imp1_owner}) lowers the {best_short}'s test accuracy
 by {imp1_val} points on average, and shuffling {imp2} ({imp2_owner}) by
 {imp2_val} points (Figure 8). These {imp_steady} features are the only
 ones whose drop stays above zero in the middle 95% of splits; the
@@ -955,9 +1013,9 @@ the same Pokémon.
             """
 ### 4.6 Checks of the sample
 
-The checks in Table 5 test how far the result depends on the
-sample. With player names kept to one side of each split, the
-{best_label} reaches a mean accuracy of {grp_acc} and a ROC AUC of
+The three checks summarised in Table 5 leave the main result in
+place. With player names kept to one side of each split, the
+{best_short} reaches a mean accuracy of {grp_acc} and a ROC AUC of
 {grp_auc}, close to the random-split result. So few names repeat that
 this check has little power. On the {s9_teams} nine-round
 teams of the main event, the {s9_label} reaches {s9_acc} (corrected
@@ -999,8 +1057,8 @@ same 0.625 bar, on {v0_rows} rows built with the name merge and a
 scaler refit on the test split. With those leaks removed, the same
 model reaches {gbm_acc} as a mean over {n_splits} splits, and the
 leading models reach {best_acc}. The colloquium conclusion that team
-sheets sit near the usefulness bar therefore holds, with the
-corrected evaluation placing every model below it on average.
+sheets sit near the usefulness bar holds, and the corrected
+evaluation places every model below it on average.
 """,
             n,
         ),
@@ -1014,8 +1072,8 @@ def closing(n):
             """
 ## 5. Discussion
 
-The results describe a field in which a handful of Pokémon set the
-pace. Teams with Basculegion, Kingambit or Eternal Flower Floette
+The results describe a field in which a handful of Pokémon account
+for the largest winning gaps. Teams with Basculegion, Kingambit or Eternal Flower Floette
 reached the threshold more often in these events, and the best model
 leans most on the flags of Basculegion and Sneasler. Stat averages and
 type matchups each add a little, with drops that overlap zero. A
@@ -1055,7 +1113,8 @@ The sample limits how far the findings reach. It comes from six
 online events under one regulation, with {main_sample_share} of it
 from one event whose ID and date are unrecorded. The eight-game rule
 keeps players who finished, and {other_win} of the {other} teams that
-reached later rounds are winners by the structure of the events. Together these raise the pooled mean win rate to {wr_mean}.
+reached later rounds are winners by the structure of the events. Together these raise the pooled mean win rate to {wr_mean},
+against {wr_nine} for the nine-round teams.
 Swiss pairing matches players by record, so the win rates of
 different teams depend on one another. The stat table has no recorded
 source, and the scraper for the largest event is missing, so neither
