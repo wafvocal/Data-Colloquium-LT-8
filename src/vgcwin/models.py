@@ -3,7 +3,8 @@
 Each model is a pipeline of a standard scaler and a classifier, so the
 scaler is fit on training rows only. For every random split the
 hyperparameter is chosen by five-fold cross-validation on the training
-part, over the same grid the v0 notebooks searched, and the chosen
+part, over the grid the v0 notebooks searched, extended downward where
+the v0 grid's smallest value was chosen most often, and the chosen
 model is scored once on the held-out part.
 """
 
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import (
@@ -81,7 +83,7 @@ SPECS = [
         "Gradient boosting",
         lambda seed: GradientBoostingClassifier(random_state=seed),
         "learning_rate",
-        [0.01, 0.05, 0.1, 0.2, 0.3],
+        [0.002, 0.005, 0.01, 0.05, 0.1, 0.2, 0.3],
     ),
     ModelSpec(
         "xgb",
@@ -103,7 +105,7 @@ SPECS = [
             penalty="l1", dual=False, max_iter=50_000, random_state=seed
         ),
         "C",
-        [0.01, 0.1, 1, 10, 100],
+        [0.0001, 0.001, 0.003, 0.01, 0.1, 1, 10, 100],
     ),
     ModelSpec(
         "svm_l2",
@@ -112,7 +114,7 @@ SPECS = [
             penalty="l2", dual=False, max_iter=50_000, random_state=seed
         ),
         "C",
-        [0.01, 0.1, 1, 10, 100],
+        [0.0001, 0.001, 0.003, 0.01, 0.1, 1, 10, 100],
     ),
 ]
 SPEC_BY_NAME = {spec.name: spec for spec in SPECS}
@@ -304,6 +306,38 @@ def evaluate(x, y, specs=SPECS, n_splits=N_SPLITS, seed=SEED, n_jobs=-1):
     )
 
 
+def corrected_interval(scores, test_share=TEST_SIZE, level=0.95):
+    """Confidence interval for a mean over repeated random splits.
+
+    The splits share most of their training rows, so their scores are
+    correlated and the plain standard error is too small. The
+    corrected resampled t interval of Nadeau and Bengio (2003)
+    inflates the variance by ``1/J + n_test/n_train``.
+
+    Parameters
+    ----------
+    scores : array-like of float
+        One score per split.
+    test_share : float, optional
+        Share of rows in each test split.
+    level : float, optional
+        Confidence level.
+
+    Returns
+    -------
+    tuple of float
+        Mean, lower bound, upper bound and the corrected standard
+        error.
+    """
+    values = np.asarray(scores, dtype=float)
+    j = len(values)
+    ratio = test_share / (1 - test_share)
+    se = np.sqrt((1 / j + ratio) * values.var(ddof=1))
+    half = stats.t.ppf(0.5 + level / 2, j - 1) * se
+    mean = values.mean()
+    return mean, mean - half, mean + half, se
+
+
 def summarise(test):
     """Mean and standard deviation of test metrics for each model.
 
@@ -316,8 +350,10 @@ def summarise(test):
     -------
     pandas.DataFrame
         One row per model, sorted by mean test accuracy, with the most
-        often chosen hyperparameter value and the share of splits in
-        which test accuracy beat 1.25 times the chance criterion.
+        often chosen hyperparameter value, how often it was chosen, the
+        share of splits in which test accuracy beat 1.25 times the
+        chance criterion, and the corrected 95% interval of mean
+        accuracy (:func:`corrected_interval`).
     """
     metrics = ["train_accuracy", "accuracy", "precision", "recall", "f1"]
     metrics.append("roc_auc")
@@ -325,6 +361,12 @@ def summarise(test):
     table = grouped[metrics].agg(["mean", "std"])
     table.columns = [f"{m}_{s}" for m, s in table.columns]
     table["chosen_mode"] = grouped["chosen"].agg(lambda s: s.mode().iloc[0])
+    table["chosen_mode_share"] = grouped["chosen"].agg(
+        lambda s: (s == s.mode().iloc[0]).mean()
+    )
+    intervals = grouped["accuracy"].apply(corrected_interval)
+    table["accuracy_ci_low"] = intervals.map(lambda r: r[1])
+    table["accuracy_ci_high"] = intervals.map(lambda r: r[2])
     table["pcc_125_mean"] = grouped["pcc_125"].mean()
     beats = test["accuracy"] > test["pcc_125"]
     table["share_beating_pcc_125"] = beats.groupby(test["model"]).mean()
@@ -385,8 +427,9 @@ def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED, n_jobs=-1):
     Returns
     -------
     pandas.DataFrame
-        Feature, mean and standard deviation of the accuracy drop over
-        splits, sorted from largest mean drop.
+        Feature, mean, standard deviation and 2.5 and 97.5 percentiles
+        of the accuracy drop over splits, sorted from largest mean
+        drop.
     """
     drops = []
     for i in range(n_splits):
@@ -412,6 +455,8 @@ def importance(x, y, spec, value, n_splits=N_SPLITS, seed=SEED, n_jobs=-1):
             "feature": x.columns,
             "importance_mean": drops.mean(axis=0),
             "importance_std": drops.std(axis=0, ddof=1),
+            "importance_p025": np.percentile(drops, 2.5, axis=0),
+            "importance_p975": np.percentile(drops, 97.5, axis=0),
         }
     )
     return table.sort_values("importance_mean", ascending=False)

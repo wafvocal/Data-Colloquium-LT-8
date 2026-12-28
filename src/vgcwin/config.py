@@ -40,6 +40,11 @@ FUZZY_MIN_SCORE = 85
 MIN_GAMES = 8
 WIN_THRESHOLD = 0.57
 
+# The large event supplies most teams; nine rounds was its day-one
+# Swiss length, so its nine-game teams form the cleanest subgroup.
+MAIN_EVENT = "grand-champions-festival"
+NINE_ROUNDS = 9
+
 # Repeated random splits for model evaluation.
 TEST_SIZE = 0.2
 N_SPLITS = 20

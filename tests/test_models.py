@@ -38,10 +38,14 @@ def test_evaluate_and_summarise(data):
     )
     assert len(test) == 4
     assert set(test["model"]) == {"knn", "svm_l2"}
-    assert len(curves) == 2 * (30 + 5)
+    assert len(curves) == 2 * sum(len(s.grid) for s in specs)
     assert len(predictions) == 2 * 2 * 24
     summary = models.summarise(test)
     assert summary.loc[0, "accuracy_mean"] > 0.8
+    row = summary.iloc[0]
+    assert (
+        row["accuracy_ci_low"] < row["accuracy_mean"] < row["accuracy_ci_high"]
+    )
     # The SVM is scored on its own predictions.
     svm = predictions[predictions["model"] == "svm_l2"]
     assert (svm["y_pred"] == svm["y_true"]).mean() > 0.8
@@ -68,3 +72,13 @@ def test_grouped_split_check(data):
     table = models.grouped_split_check(x, y, groups, spec, 1, n_splits=3)
     assert len(table) == 3
     assert table["accuracy"].between(0, 1).all()
+
+
+def test_corrected_interval_is_wider_than_naive():
+    """The corrected interval widens the plain t interval."""
+    scores = [0.60, 0.62, 0.58, 0.61, 0.63]
+    mean, low, high, se = models.corrected_interval(scores)
+    naive = np.std(scores, ddof=1) / np.sqrt(len(scores))
+    assert mean == pytest.approx(0.608)
+    assert se > naive
+    assert low < mean < high

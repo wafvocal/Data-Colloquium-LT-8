@@ -109,12 +109,15 @@ def form_fix_changes(table, v0_table):
     -------
     pandas.DataFrame
         Each feature that differs, with the number of clean teams and
-        of modelling-sample teams where it differs.
+        of modelling-sample teams where it differs, and a last row,
+        ``any_feature``, counting teams with at least one change.
     """
     keep = ~table["dropped"] & (table["games"] >= config.MIN_GAMES)
     rows = []
+    any_diff = pd.Series(False, index=table.index)
     for col in feature_columns(table, drop_total=False):
         diff = (table[col] - v0_table[col]).abs() > 1e-9
+        any_diff |= diff
         if diff.any():
             rows.append(
                 {
@@ -123,6 +126,13 @@ def form_fix_changes(table, v0_table):
                     "sample_teams_changed": int((diff & keep).sum()),
                 }
             )
+    rows.append(
+        {
+            "feature": "any_feature",
+            "teams_changed": int(any_diff.sum()),
+            "sample_teams_changed": int((any_diff & keep).sum()),
+        }
+    )
     return pd.DataFrame(rows)
 
 

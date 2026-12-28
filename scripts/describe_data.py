@@ -7,7 +7,9 @@ Run from the repository root after ``scripts/build_dataset.py``::
 Writes to ``results/``: use and winning share of each Pokemon
 (``pokemon_usage.csv``), the winning-share difference of each move,
 ability and archetype flag with a bootstrap interval
-(``feature_association.csv``) and the correlation of each stat
+(``feature_association.csv``; the same for nine-round teams of the
+main event in ``feature_association_nine_rounds.csv``) and the
+correlation of each stat
 average with the target (``stat_correlations.csv``).
 """
 
@@ -37,6 +39,13 @@ def main():
     flags = [c for c in feature_columns(sample) if c.startswith(FLAGS)]
     feature_association(sample[flags], y).to_csv(
         config.RESULTS / "feature_association.csv", index=False
+    )
+    nine = sample[
+        (sample["games"] == config.NINE_ROUNDS)
+        & (sample["tournament"] == config.MAIN_EVENT)
+    ]
+    feature_association(nine[flags], target(nine)).to_csv(
+        config.RESULTS / "feature_association_nine_rounds.csv", index=False
     )
     stat_correlations(sample, y).to_csv(
         config.RESULTS / "stat_correlations.csv", index=False

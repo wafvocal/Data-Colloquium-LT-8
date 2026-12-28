@@ -4,6 +4,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from vgcwin.config import SEED
 from vgcwin.dataset import target
@@ -103,7 +104,59 @@ def feature_association(x, y, n_boot=1000, seed=SEED):
             "ci_high": high,
         }
     )
+    table["p_value"] = two_proportion_p(values, outcome)
+    table["p_holm"] = holm(table["p_value"].to_numpy())
     return table.sort_values("difference", ascending=False)
+
+
+def two_proportion_p(flags, outcome):
+    """Two-sided p-value of the winning-share gap for each flag.
+
+    Parameters
+    ----------
+    flags : numpy.ndarray of bool
+        Teams by flags.
+    outcome : numpy.ndarray of int
+        Binary target.
+
+    Returns
+    -------
+    numpy.ndarray
+        Pooled two-proportion z-test p-values; NaN for a constant flag.
+    """
+    n_on = flags.sum(0)
+    n_off = (~flags).sum(0)
+    wins_on = (flags * outcome[:, None]).sum(0)
+    wins_off = outcome.sum() - wins_on
+    with np.errstate(invalid="ignore", divide="ignore"):
+        pooled = (wins_on + wins_off) / (n_on + n_off)
+        se = np.sqrt(pooled * (1 - pooled) * (1 / n_on + 1 / n_off))
+        z = (wins_on / n_on - wins_off / n_off) / se
+    return 2 * stats.norm.sf(np.abs(z))
+
+
+def holm(p_values):
+    """Holm step-down adjustment of a family of p-values.
+
+    Parameters
+    ----------
+    p_values : numpy.ndarray
+        Raw p-values; NaN entries are left out of the family.
+
+    Returns
+    -------
+    numpy.ndarray
+        Adjusted p-values, capped at 1, NaN where the input is NaN.
+    """
+    adjusted = np.full(len(p_values), np.nan)
+    keep = np.flatnonzero(~np.isnan(p_values))
+    order = keep[np.argsort(p_values[keep])]
+    m = len(order)
+    running = 0.0
+    for rank, index in enumerate(order):
+        running = max(running, (m - rank) * p_values[index])
+        adjusted[index] = min(running, 1.0)
+    return adjusted
 
 
 def stat_correlations(table, y):

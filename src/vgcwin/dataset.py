@@ -34,6 +34,8 @@ FEATURE_PREFIXES = (
     "archetype_",
 )
 FEATURE_SUFFIX = "_type_matchup_score"
+# Archetype flags set by one move only, which copy that move's flag.
+DUPLICATE_FLAGS = ("archetype_tailwind", "archetype_trick_room")
 
 
 def team_members(row, lookup):
@@ -153,7 +155,8 @@ def feature_columns(table, drop_total=True):
     drop_total : bool, optional
         Leave out ``team_avg_base_stat_total``, which is the sum of the
         six stat averages and so adds no information, as the v0 final
-        model did.
+        model did, and the Tailwind and Trick Room archetype flags,
+        which equal the Tailwind and Trick Room move flags.
 
     Returns
     -------
@@ -166,7 +169,8 @@ def feature_columns(table, drop_total=True):
         if c.startswith(FEATURE_PREFIXES) or c.endswith(FEATURE_SUFFIX)
     ]
     if drop_total:
-        cols.remove("team_avg_base_stat_total")
+        drop = {"team_avg_base_stat_total", *DUPLICATE_FLAGS}
+        cols = [c for c in cols if c not in drop]
     return cols
 
 
